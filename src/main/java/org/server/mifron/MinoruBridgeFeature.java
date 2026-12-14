@@ -26,16 +26,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 final class MinoruBridgeFeature {
-   private static final Pattern JSON_STRING = Pattern.compile("\\\"([A-Za-z0-9_]+)\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"");
-   private static final Pattern JSON_NUMBER = Pattern.compile("\\\"([A-Za-z0-9_]+)\\\"\\s*:\\s*(-?\\d+)");
    private static final long CODE_TTL_MILLIS = TimeUnit.MINUTES.toMillis(10);
    private static final int MAX_TRANSACTIONS = 5000;
    private static final long PENDING_RECONCILE_TIMEOUT_MILLIS = TimeUnit.SECONDS.toMillis(65);
@@ -394,16 +390,57 @@ final class MinoruBridgeFeature {
       return new String(data, StandardCharsets.UTF_8);
    }
 
+   // Flat-object scan ("key": "value" / "key": number) done by hand: a regex
+   // over the request body backtracked exponentially on crafted escapes.
    private static Map<String, String> parseJson(String raw) {
       Map<String, String> out = new java.util.HashMap<>();
-      Matcher strings = JSON_STRING.matcher(raw);
-      while (strings.find()) out.put(strings.group(1), unescape(strings.group(2)));
-      Matcher numbers = JSON_NUMBER.matcher(raw);
-      while (numbers.find()) out.put(stringsafe(numbers.group(1)), numbers.group(2));
+      int i = 0;
+      int n = raw.length();
+      while (i < n) {
+         if (raw.charAt(i) != '"') { i++; continue; }
+         int keyStart = i + 1;
+         int j = keyStart;
+         while (j < n && isKeyChar(raw.charAt(j))) j++;
+         if (j == keyStart || j >= n || raw.charAt(j) != '"') { i++; continue; }
+         String key = raw.substring(keyStart, j);
+         int k = skipSpaces(raw, j + 1);
+         if (k >= n || raw.charAt(k) != ':') { i = j + 1; continue; }
+         k = skipSpaces(raw, k + 1);
+         if (k < n && raw.charAt(k) == '"') {
+            StringBuilder value = new StringBuilder();
+            int v = k + 1;
+            boolean closed = false;
+            while (v < n) {
+               char c = raw.charAt(v);
+               if (c == '\\' && v + 1 < n) { value.append(c).append(raw.charAt(v + 1)); v += 2; continue; }
+               if (c == '"') { closed = true; break; }
+               value.append(c);
+               v++;
+            }
+            if (!closed) break;
+            out.put(key, unescape(value.toString()));
+            i = v + 1;
+         } else {
+            int v = k;
+            if (v < n && raw.charAt(v) == '-') v++;
+            int digitsStart = v;
+            while (v < n && Character.isDigit(raw.charAt(v))) v++;
+            if (v > digitsStart) out.put(key, raw.substring(k, v));
+            i = Math.max(v, k + 1);
+         }
+      }
       return out;
    }
 
-   private static String stringsafe(String s) { return s; }
+   private static boolean isKeyChar(char c) {
+      return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+   }
+
+   private static int skipSpaces(String raw, int i) {
+      while (i < raw.length() && Character.isWhitespace(raw.charAt(i))) i++;
+      return i;
+   }
+
    private static int number(Map<String, String> body, String key) { return Integer.parseInt(body.getOrDefault(key, "0")); }
    static boolean shouldQuarantinePending(long at, long now, boolean hasBalance, boolean hasApplied) {
       return !hasBalance && !hasApplied && at > 0L && now - at >= PENDING_RECONCILE_TIMEOUT_MILLIS;

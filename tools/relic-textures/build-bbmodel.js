@@ -1,6 +1,7 @@
 // MifronPlugin レリックテクスチャを Blockbench プロジェクト (.bbmodel) として書き出す
 // 各 16x16 PNG を data URL で埋め込むため、単体で Blockbench に開ける。
 const fs = require('fs');
+const { randomUUID } = require('crypto');
 const path = require('path');
 
 const packDir = path.resolve(__dirname, '..', '..', 'resourcepack', 'mifron-relics');
@@ -14,10 +15,7 @@ const ids = [
   'totem', 'wither', 'bell', 'dragonbreath', 'vision'
 ];
 
-const uuid = () => {
-  const h = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
-  return `${h()}${h()}-${h()}-4${h().slice(1)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${h().slice(1)}-${h()}${h()}${h()}`;
-};
+const uuid = () => randomUUID();
 
 const textures = [];
 const elements = [];
