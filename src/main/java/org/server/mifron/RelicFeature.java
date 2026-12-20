@@ -243,12 +243,11 @@ public class RelicFeature implements Listener {
 
     /** リソースパックにアイコンが収録済みのレリックID。増やすときは一緒にテクスチャも追加する。 */
     private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of(
-        "decayed_sword", "gaybolg", "excalibur_replica", "artemis", "noahs_ark");
+        "decayed_sword", "gaybolg", "artemis", "noahs_ark");
 
     public enum RelicType {
         DECAYED_SWORD("decayed_sword", "§6§lエクスカリバー", Material.NETHERITE_SWORD, MaterialRarity.LEGENDARY, RelicPower.MAJOR, "§7伝説の聖剣。振るえば聖光がアンデッドを浄化する。"),
         GAYBOLG("gaybolg", "§5§lゲイ・ボルグ", Material.DIAMOND_SPEAR, MaterialRarity.RARE, RelicPower.MAJOR, "§7右クリックで最も近い敵を追尾して突進。攻撃射程50ブロック、距離でダメージ増加。(クールダウン5秒)"),
-        EXCALIBUR_REPLICA("excalibur_replica", "§e§lエクスカリバー・レプリカ", Material.GOLDEN_SWORD, MaterialRarity.RARE, RelicPower.MAJOR, "§7聖剣の力を1/10だけ、5回まで発揮する。"),
         ARTEMIS("artemis", "§a§lアルテミス", Material.BOW, MaterialRarity.EPIC, RelicPower.MAJOR, "§7右クリックで獲物を追う3本の矢を放つ。(クールダウン5秒)"),
         NOAHS_ARK("noahs_ark", "§3§lノアの方舟", Material.PALE_OAK_BOAT, MaterialRarity.RARE, RelicPower.MEDIUM, "§7空を飛べる高速な船。");
 
@@ -894,7 +893,8 @@ public class RelicFeature implements Listener {
         Map.entry("reflect", Material.SHIELD),
         Map.entry("enchgrind", Material.GRINDSTONE),
         Map.entry("antigravity_mace", Material.MACE),
-        Map.entry("chain", Material.IRON_CHAIN));
+        Map.entry("chain", Material.IRON_CHAIN),
+        Map.entry("excalibur_replica", Material.GOLDEN_SWORD));
 
     /**
      * Converts a pre-reorganization relic item in place: moved tools become

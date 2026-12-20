@@ -58,10 +58,9 @@ class RelicRarityTest {
 
    @Test
    void onlyMythNamedRelicsRemain() {
-      // 2026-12-20 reorganization: relics are the five myth-named items.
-      assertEquals(5, RelicFeature.RelicType.values().length);
-      assertEquals(java.util.Set.of("decayed_sword", "gaybolg", "excalibur_replica",
-            "artemis", "noahs_ark"),
+      // 2026-12-20 reorganization: relics are myth-named items only (replica removed 2026-12-21).
+      assertEquals(4, RelicFeature.RelicType.values().length);
+      assertEquals(java.util.Set.of("decayed_sword", "gaybolg", "artemis", "noahs_ark"),
          Arrays.stream(RelicFeature.RelicType.values())
             .map(type -> type.id).collect(java.util.stream.Collectors.toSet()));
       assertTrue(RelicFeature.RelicType.DECAYED_SWORD.displayName.contains("エクスカリバー"));

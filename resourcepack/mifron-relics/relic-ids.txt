@@ -1,1 +1,1 @@
-decayed_sword,gaybolg,excalibur_replica,artemis,noahs_ark
+decayed_sword,gaybolg,artemis,noahs_ark
