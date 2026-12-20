@@ -964,19 +964,6 @@ public class EliteMobFeature implements Listener {
         }
         if (roll("god-apple", 0.01)) loc.getWorld().dropItemNaturally(loc, new ItemStack(Material.ENCHANTED_GOLDEN_APPLE));
         if (roll("netherite-scrap", 0.005)) loc.getWorld().dropItemNaturally(loc, new ItemStack(Material.NETHERITE_SCRAP));
-        if (roll("dashfoot", 0.02)) {
-            ItemStack dashfoot = plugin.relicFeature.createRelicItem(RelicFeature.RelicType.DASHFOOT);
-            if (dashfoot != null) loc.getWorld().dropItemNaturally(loc, dashfoot);
-        }
-        if (guaranteesResonanceDrop(entity.getType())) {
-            ItemStack resonance = plugin.relicFeature.createRelicItem(RelicFeature.RelicType.RESONANCE_CRYSTAL);
-            if (resonance != null) loc.getWorld().dropItemNaturally(loc, resonance);
-        }
-    }
-
-    /** Elite Wardens are the dedicated source of the Resonance Crystal. */
-    static boolean guaranteesResonanceDrop(EntityType type) {
-        return type == EntityType.WARDEN;
     }
 
     private boolean roll(String key, double def) {

@@ -553,8 +553,10 @@ final class AdvancedAnvilFeature implements Listener {
    }
 
    private void returnAncientAnvilRelic(org.bukkit.block.Block block) {
-      ItemStack relic = this.plugin.relicFeature.createRelicItem(RelicFeature.RelicType.ANCIENT_ANVIL);
-      block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), relic);
+      // 古匠の金床レリックは2026-12-20の再編で削除。設置済みの金床は
+      // 壊すと通常の金床として戻る。
+      block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5),
+         new ItemStack(Material.ANVIL));
    }
 
    /** Removes the tracking entry and returns true only for the first caller. */

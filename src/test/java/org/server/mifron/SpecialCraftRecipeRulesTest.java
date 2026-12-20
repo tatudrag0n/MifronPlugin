@@ -24,7 +24,12 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void catalogKeepsOnlyTheFiveChosenCrafts() {
-        assertEquals(5, SpecialCraftCatalog.all().size());
+        // 既存5種 + 2026-12-20レリック再編で移行した現代技術ツール4種。
+        assertEquals(9, SpecialCraftCatalog.all().size());
+        for (String moved : new String[] {"hookshot", "jetpack", "skates", "flamethrower"}) {
+            assertNotNull(SpecialCraftCatalog.byId(moved), "移行ツールが無い: " + moved);
+        }
+        assertTrue(SpecialCraftCatalog.byId("flamethrower").displayName().contains("火炎放射器"));
         Set<String> ids = new HashSet<>();
         for (SpecialCraftCatalog.Def def : SpecialCraftCatalog.all()) {
             assertNotNull(def.id(), "id は必須");

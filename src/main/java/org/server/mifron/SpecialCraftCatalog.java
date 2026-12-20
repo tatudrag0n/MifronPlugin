@@ -7,7 +7,8 @@ import org.bukkit.Material;
 /**
  * 特殊クラフト（高度な作業台専用）のカタログ。
  *
- * <p>「バニラやレリックで代替できない遊び」だけを残す方針で選んだ5種を定義する。
+ * <p>「バニラやレリックで代替できない遊び」だけを残す方針で選んだ5種と、
+ * 2026-12-20のレリック再編で移行した現代技術ツール4種を定義する。
  * どれも高度な作業台でしか作れない。
  */
 final class SpecialCraftCatalog {
@@ -100,7 +101,30 @@ final class SpecialCraftCatalog {
             new Def("throw_net", Material.COBWEB, 1, "§7§l投網",
                 List.of("§7鉄の重りを編み込んだ網。",
                     "§7右クリックで前方8ブロック・半径4のMOBを鈍足にする。(CD 15秒)"),
-                shapeless(Material.STRING, Material.STRING, Material.IRON_BARS))
+                shapeless(Material.STRING, Material.STRING, Material.IRON_BARS)),
+            // 2026-12-20 レリック再編で移行した現代技術ツール4種。
+            // 効果は RelicFeature の既存ハンドラを special_craft PDC で再利用する。
+            new Def("hookshot", Material.FISHING_ROD, 1, "§6§lフックショット",
+                List.of("§7鉄の爪とワイヤーを仕込んだ釣竿。",
+                    "§7ウキを引っ掛けた所へ急接近する。"),
+                shaped(new String[] {"II", "IF"},
+                    Map.of('I', Material.IRON_INGOT, 'F', Material.FISHING_ROD))),
+            new Def("jetpack", Material.CHAINMAIL_CHESTPLATE, 1, "§3§lジェットパック",
+                List.of("§7ブレイズパウダーを燃料に飛ぶ背負い式噴射器。",
+                    "§7スペース長押しで上昇＆前進。燃料消費1/0.8秒。",
+                    "§7後退(S)キーでふわっと着地。"),
+                shaped(new String[] {"BCB", "B B"},
+                    Map.of('B', Material.BLAZE_POWDER, 'C', Material.CHAINMAIL_CHESTPLATE))),
+            new Def("skates", Material.IRON_BOOTS, 1, "§7§lスケートブーツ",
+                List.of("§7青氷の刃を付けた鉄ブーツ。",
+                    "§7足元が青氷のように滑る。スニークでブレーキ。"),
+                shaped(new String[] {"I I", "B B"},
+                    Map.of('I', Material.IRON_INGOT, 'B', Material.BLUE_ICE))),
+            new Def("flamethrower", Material.FIRE_CHARGE, 1, "§4§l火炎放射器",
+                List.of("§7発射装置とブレイズパウダーで作った放射器。",
+                    "§7火の玉を撃ち出す。(クールダウン3秒)"),
+                shaped(new String[] {"DBD", " B "},
+                    Map.of('D', Material.DISPENSER, 'B', Material.BLAZE_POWDER)))
         );
     }
 
@@ -114,6 +138,13 @@ final class SpecialCraftCatalog {
         }
         if ("repeating_crossbow".equals(id)) {
             return "special/repeating_crossbow";
+        }
+        // 移行ツールは旧レリックのアイコンをそのまま使う。
+        if ("hookshot".equals(id) || "jetpack".equals(id) || "skates".equals(id)) {
+            return "relic/" + id;
+        }
+        if ("flamethrower".equals(id)) {
+            return "relic/fireball";
         }
         return null;
     }

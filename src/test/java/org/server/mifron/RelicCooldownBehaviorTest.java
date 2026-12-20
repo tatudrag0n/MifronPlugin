@@ -50,15 +50,4 @@ class RelicCooldownBehaviorTest {
       assertNull(player.nextMessage(), "blocked uses must stay silent");
    }
 
-   @Test
-   void bunnyHopStartsAnItemCooldownAndBlocksReuseInTheAir() {
-      ItemStack dash = plugin.relicFeature.createRelicItem(RelicFeature.RelicType.DASHFOOT);
-
-      plugin.relicFeature.tryDash(player, dash);
-      assertEquals(RelicFeature.DASH_COOLDOWN_TICKS, player.getCooldown(Material.RABBIT_FOOT));
-
-      plugin.relicFeature.tryDash(player, dash);
-      assertEquals(RelicFeature.DASH_COOLDOWN_TICKS, player.getCooldown(Material.RABBIT_FOOT),
-         "using the relic again before landing must be ignored");
-   }
 }

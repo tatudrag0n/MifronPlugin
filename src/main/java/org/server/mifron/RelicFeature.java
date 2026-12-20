@@ -74,6 +74,7 @@ import java.util.UUID;
 public class RelicFeature implements Listener {
     private final Mifron plugin;
     private final NamespacedKey keyRelic;
+    private final NamespacedKey specialCraftKey;
     private final NamespacedKey relicGrindstoneKey;
     private final NamespacedKey seaswimSpeedKey;
     /**
@@ -135,6 +136,7 @@ public class RelicFeature implements Listener {
     public RelicFeature(Mifron plugin) {
         this.plugin = plugin;
         this.keyRelic = new NamespacedKey(plugin, "relic_id");
+        this.specialCraftKey = new NamespacedKey(plugin, "special_craft");
         this.relicGrindstoneKey = new NamespacedKey(plugin, "relic_grindstone");
         this.seaswimSpeedKey = new NamespacedKey(plugin, "seaswim_speed");
         this.hellfireKey = new NamespacedKey(plugin, "hellfire");
@@ -241,44 +243,13 @@ public class RelicFeature implements Listener {
 
     /** リソースパックにアイコンが収録済みのレリックID。増やすときは一緒にテクスチャも追加する。 */
     private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of(
-        "hookshot", "jetpack", "skates", "resonance", "fireball", "decayed_sword",
-        "enchgrind", "chain", "giantcore", "seaswim", "dashfoot", "reflect",
-        "magnet", "shrinkstar", "lightning", "blink", "totem", "wither",
-        "bell", "dragonbreath", "vision", "time_clock", "antigravity_mace",
-        "ancient_slash_armor", "hellfire_book", "endless_grimoire", "ancient_anvil",
-        "gaybolg", "excalibur_replica", "infinite_bundle", "noahs_ark", "artemis");
+        "decayed_sword", "gaybolg", "excalibur_replica", "artemis", "noahs_ark");
 
     public enum RelicType {
-        HOOKSHOT("hookshot", "§6§lフックショット", Material.FISHING_ROD, MaterialRarity.COMMON, RelicPower.MAJOR, "§7ウキを引っ掛けた所へ急接近する。"),
-        JETPACK("jetpack", "§3§lジェットパック", Material.CHAINMAIL_CHESTPLATE, MaterialRarity.UNCOMMON, RelicPower.MAJOR, "§7ブレイズパウダーを燃料に、スペース長押しで上昇＆前進。燃料消費1/0.8秒。後退(S)キーでふわっと着地。"),
-        ROLLER_SKATES("skates", "§7§lスケートブーツ", Material.IRON_BOOTS, MaterialRarity.COMMON, RelicPower.MEDIUM, "§7足元が青氷のように滑る。スニークでブレーキ。"),
-        RESONANCE_CRYSTAL("resonance", "§3§l残響の結晶", Material.ECHO_SHARD, MaterialRarity.RARE, RelicPower.MEDIUM, "§7ウォーデンのソニックビームを放つ。(クールダウン8秒)"),
-        FIREBALL("fireball", "§4§lファイアーボール", Material.FIRE_CHARGE, MaterialRarity.COMMON, RelicPower.MEDIUM, "§7ガストの火の玉を撃ち出す。(クールダウン3秒)"),
-        DECAYED_SWORD("decayed_sword", "§8§l朽ちた剣", Material.NETHERITE_SWORD, MaterialRarity.LEGENDARY, RelicPower.MAJOR, "§7いつかの勇者の剣。全エンチャントMAXで真価を発揮する。"),
-        ENCHGRIND("enchgrind", "§d§l金剛の砥石", Material.GRINDSTONE, MaterialRarity.COMMON, RelicPower.MAJOR, "§7右クリックで手元のエンチャントを本にして返還する。"),
-        CHAIN("chain", "§8§lサプライズ・チェーン", Material.IRON_CHAIN, MaterialRarity.UNCOMMON, RelicPower.MEDIUM, "§7左クリックで最大30ブロック先のMOBを拘束。再左クリックで解放。右クリックでは外れない。"),
-        GIANTCORE("giantcore", "§2§l巨人の心臓", Material.HEAVY_CORE, MaterialRarity.RARE, RelicPower.MEDIUM, "§7右クリックで25秒間、巨神サイズに巨大化。"),
-        SEASWIM("seaswim", "§3§l空に海写す蒼球", Material.HEART_OF_THE_SEA, MaterialRarity.RARE, RelicPower.MEDIUM, "§7持っている間、空中を泳げる。移動速度は水中泳ぎ相当。スペースで上昇、離すとゆっくり降下。"),
-        DASHFOOT("dashfoot", "§7§lバニーホップ", Material.RABBIT_FOOT, MaterialRarity.COMMON, RelicPower.MEDIUM, "§7右クリックで前方へ強くダッシュする。着地するまで再使用不可。"),
-        REFLECT("reflect", "§1§l反射の守護盾", Material.SHIELD, MaterialRarity.COMMON, RelicPower.MEDIUM, "§7盾を構えている間、受けた攻撃のダメージを相手に跳ね返す。"),
-        MAGNET("magnet", "§6§l磁力の石", Material.LODESTONE, MaterialRarity.UNCOMMON, RelicPower.MINOR, "§7持っている間、周囲のアイテムと経験値を強く引き寄せる。右クリックで一気に引き寄せる。"),
-        SHRINKSTAR("shrinkstar", "§2§l剝蝕矮星", Material.NETHER_STAR, MaterialRarity.RARE, RelicPower.MEDIUM, "§7右クリックで25秒間、小さくなる。狭い隙間も通り抜けられる。"),
-        LIGHTNING("lightning", "§6§l呼雷の銅杖", Material.LIGHTNING_ROD, MaterialRarity.COMMON, RelicPower.MEDIUM, "§7右クリックで視線先に落雷を落とす。射程50ブロック。(クールダウン4秒)"),
-        BLINK("blink", "§5§l次元の眼", Material.ENDER_EYE, MaterialRarity.UNCOMMON, RelicPower.MEDIUM, "§7右クリックで前方へ瞬間移動する。(クールダウン3秒)"),
-        TOTEM("totem", "§6§l死不知のトーテム", Material.TOTEM_OF_UNDYING, MaterialRarity.RARE, RelicPower.MAJOR, "§7持っている間、耐性と再生を得る。"),
-        WITHER("wither", "§8§l凋零の頭骨", Material.WITHER_SKELETON_SKULL, MaterialRarity.RARE, RelicPower.MEDIUM, "§7右クリックでウィザースクロウを撃ち出す。(クールダウン4秒)"),
-        BELL("bell", "§2§lシングル・ベル", Material.BELL, MaterialRarity.COMMON, RelicPower.MINOR, "§7半径10ブロック以内のエンティティを10秒間停止させる。(クールダウン10秒)"),
-        DRAGONBREATH("dragonbreath", "§5§l竜の吐息", Material.DRAGON_BREATH, MaterialRarity.RARE, RelicPower.MEDIUM, "§7右クリックで前方に竜のブレスを放つ。(クールダウン6秒)"),
-        TIME_CLOCK("time_clock", "§b§lときを刻む時計", Material.CLOCK, MaterialRarity.COMMON, RelicPower.MINOR, "§7右クリックで現在の状態を保存し、もう一度でその状態へ戻る。"),
-        ANTIGRAVITY_MACE("antigravity_mace", "§9§l反重力戦鎚", Material.MACE, MaterialRarity.RARE, RelicPower.MAJOR, "§7右クリックで上昇する。落下速度に応じて周囲を吹き飛ばす。"),
-        ANCIENT_SLASH_ARMOR("ancient_slash_armor", "§4§l古代の斬鎧", Material.NETHERITE_CHESTPLATE, MaterialRarity.RARE, RelicPower.MAJOR, "§7攻撃を受けると周囲5ブロックへ5ダメージの斬撃を放つ。"),
-        HELLFIRE_BOOK("hellfire_book", "§c§l獄炎の魔導書", Material.ENCHANTED_BOOK, MaterialRarity.UNCOMMON, RelicPower.MAJOR, "§7金床で武器に「獄炎」を付与する。"),
-        ENDLESS_GRIMOIRE("endless_grimoire", "§d§l無尽の魔導書", Material.ENCHANTED_BOOK, MaterialRarity.EPIC, RelicPower.MAJOR, "§7金床でどんなアイテムにも「無尽」を付与する。"),
-        ANCIENT_ANVIL("ancient_anvil", "§6§l古匠の金床", Material.ANVIL, MaterialRarity.EPIC, RelicPower.MEDIUM, "§7設置して使う。置いた金床では全エンチャント付与がXP・MP不要、修繕ボーナス+50%。壊すとレリックに戻る。"),
+        DECAYED_SWORD("decayed_sword", "§6§lエクスカリバー", Material.NETHERITE_SWORD, MaterialRarity.LEGENDARY, RelicPower.MAJOR, "§7伝説の聖剣。振るえば聖光がアンデッドを浄化する。"),
         GAYBOLG("gaybolg", "§5§lゲイ・ボルグ", Material.DIAMOND_SPEAR, MaterialRarity.RARE, RelicPower.MAJOR, "§7右クリックで最も近い敵を追尾して突進。攻撃射程50ブロック、距離でダメージ増加。(クールダウン5秒)"),
         EXCALIBUR_REPLICA("excalibur_replica", "§e§lエクスカリバー・レプリカ", Material.GOLDEN_SWORD, MaterialRarity.RARE, RelicPower.MAJOR, "§7聖剣の力を1/10だけ、5回まで発揮する。"),
         ARTEMIS("artemis", "§a§lアルテミス", Material.BOW, MaterialRarity.EPIC, RelicPower.MAJOR, "§7右クリックで獲物を追う3本の矢を放つ。(クールダウン5秒)"),
-        INFINITE_BUNDLE("infinite_bundle", "§6§l無限のバンドル", Material.BUNDLE, MaterialRarity.EPIC, RelicPower.MAJOR, "§7容量無制限。バンドルに重ねるかShiftクリックで収納し、好きな順番で取り出せる。"),
         NOAHS_ARK("noahs_ark", "§3§lノアの方舟", Material.PALE_OAK_BOAT, MaterialRarity.RARE, RelicPower.MEDIUM, "§7空を飛べる高速な船。");
 
         public final String id;
@@ -337,37 +308,18 @@ public class RelicFeature implements Listener {
                 meta.setItemModel(new org.bukkit.NamespacedKey("mifron", "relic/" + type.id));
             }
             meta.getPersistentDataContainer().set(keyRelic, PersistentDataType.STRING, type.id);
-            if (type == RelicType.INFINITE_BUNDLE) {
-                meta.getPersistentDataContainer().set(this.bundleIdKey, PersistentDataType.STRING,
-                    UUID.randomUUID().toString());
-            }
             item.setItemMeta(meta);
         }
         return item;
     }
 
     /**
-     * Creates the awakened holy sword. Excalibur is the decayed sword carrying
-     * Smite 20 (the same condition the combat handlers use), renamed and made
-     * unbreakable so administrators can hand out the finished form directly.
+     * Creates Excalibur. The sword is issued in its finished form from the
+     * start; there is no awakening condition. Existing decayed-sword items
+     * (same relic id) are treated as Excalibur as-is.
      */
     public ItemStack createExcalibur() {
-        ItemStack item = this.createRelicItem(RelicType.DECAYED_SWORD);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.displayName(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-                .legacySection().deserialize("§6§l聖剣エクスカリバー"));
-            meta.addEnchant(Enchantment.SMITE, 20, true);
-            List<String> lore = meta.getLore() == null ? new ArrayList<>() : new ArrayList<>(meta.getLore());
-            lore.add(0, "§7伝説の聖剣。振るえば聖光がアンデッドを浄化する。");
-            meta.setLore(lore);
-            meta.setUnbreakable(true);
-            if (meta instanceof Damageable damageable) {
-                damageable.setDamage(0);
-            }
-            item.setItemMeta(meta);
-        }
-        return item;
+        return this.createRelicItem(RelicType.DECAYED_SWORD);
     }
 
     /** Every relic uses the same fixed durability pool. */
@@ -897,8 +849,93 @@ public class RelicFeature implements Listener {
     }
 
     public String getRelicId(ItemStack item) {
-        if (!isRelicItem(item)) return null;
-        return item.getItemMeta().getPersistentDataContainer().get(keyRelic, PersistentDataType.STRING);
+        if (isRelicItem(item)) {
+            return item.getItemMeta().getPersistentDataContainer().get(keyRelic, PersistentDataType.STRING);
+        }
+        // Modern tools that used to be relics now live as special-craft
+        // items; their effect handlers still key off the same id.
+        if (item != null && item.hasItemMeta()) {
+            String special = item.getItemMeta().getPersistentDataContainer()
+                .get(specialCraftKey, PersistentDataType.STRING);
+            if (special != null && MOVED_TO_SPECIAL_CRAFT.contains(special)) {
+                return "flamethrower".equals(special) ? "fireball" : special;
+            }
+        }
+        return null;
+    }
+
+    /** Former relics that are now advanced-crafting-table tools. */
+    private static final java.util.Set<String> MOVED_TO_SPECIAL_CRAFT =
+        java.util.Set.of("hookshot", "jetpack", "skates", "flamethrower");
+
+    /**
+     * Relics removed in the 2026-12-20 reorganization (only myth-named
+     * relics remain), mapped to the plain material existing items revert to.
+     */
+    private static final Map<String, Material> REMOVED_RELIC_MATERIALS = Map.ofEntries(
+        Map.entry("resonance", Material.ECHO_SHARD),
+        Map.entry("giantcore", Material.HEAVY_CORE),
+        Map.entry("wither", Material.WITHER_SKELETON_SKULL),
+        Map.entry("dragonbreath", Material.DRAGON_BREATH),
+        Map.entry("seaswim", Material.HEART_OF_THE_SEA),
+        Map.entry("shrinkstar", Material.NETHER_STAR),
+        Map.entry("lightning", Material.LIGHTNING_ROD),
+        Map.entry("blink", Material.ENDER_EYE),
+        Map.entry("totem", Material.TOTEM_OF_UNDYING),
+        Map.entry("time_clock", Material.CLOCK),
+        Map.entry("ancient_slash_armor", Material.NETHERITE_CHESTPLATE),
+        Map.entry("hellfire_book", Material.ENCHANTED_BOOK),
+        Map.entry("endless_grimoire", Material.ENCHANTED_BOOK),
+        Map.entry("ancient_anvil", Material.ANVIL),
+        Map.entry("infinite_bundle", Material.BUNDLE),
+        Map.entry("dashfoot", Material.RABBIT_FOOT),
+        Map.entry("magnet", Material.LODESTONE),
+        Map.entry("bell", Material.BELL),
+        Map.entry("reflect", Material.SHIELD),
+        Map.entry("enchgrind", Material.GRINDSTONE),
+        Map.entry("antigravity_mace", Material.MACE),
+        Map.entry("chain", Material.IRON_CHAIN));
+
+    /**
+     * Converts a pre-reorganization relic item in place: moved tools become
+     * special-craft items, removed relics revert to their plain base
+     * material (following the existing legacy-id migration pattern, so
+     * owners keep the material instead of losing the item outright).
+     * Returns true when the stack changed.
+     */
+    private boolean convertLegacyRelic(Player player, ItemStack item) {
+        if (!isRelicItem(item)) return false;
+        String id = item.getItemMeta().getPersistentDataContainer()
+            .get(keyRelic, PersistentDataType.STRING);
+        if (id == null) return false;
+        String resolved = LEGACY_RELIC_IDS.getOrDefault(id, id);
+        if ("fireball".equals(resolved)) resolved = "flamethrower";
+        if (MOVED_TO_SPECIAL_CRAFT.contains(resolved)) {
+            ItemStack fresh = new SpecialCraftKit(plugin).create(resolved);
+            if (fresh == null) return false;
+            item.setType(fresh.getType());
+            item.setItemMeta(fresh.getItemMeta());
+            return true;
+        }
+        Material base = REMOVED_RELIC_MATERIALS.get(resolved);
+        if (base == null) return false;
+        if ("infinite_bundle".equals(resolved) && player != null) {
+            // Hand the stored contents back instead of orphaning them.
+            List<ItemStack> contents = this.bundleContents.remove(this.bundleIdForItem(item));
+            if (contents != null) {
+                for (ItemStack stored : contents) {
+                    for (ItemStack leftover : player.getInventory().addItem(stored).values()) {
+                        player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+                    }
+                }
+                this.saveBundles();
+            }
+        }
+        int amount = item.getAmount();
+        item.setType(base);
+        item.setAmount(amount);
+        item.setItemMeta(new ItemStack(base).getItemMeta());
+        return true;
     }
 
     /** True when an item carries the custom Endless (無尽) enchantment. */
@@ -963,7 +1000,6 @@ public class RelicFeature implements Listener {
         if (item == null || isRelicItem(item)) return;
         for (RelicType type : RelicType.values()) {
             if (item.getType() == type.baseMaterial) {
-                if (type == RelicType.HELLFIRE_BOOK && !this.isFireEnchantedBook(item)) continue;
                 if (random.nextDouble() < type.chance) {
                     // Transform exactly one unit: converting the whole stack
                     // would multiply a 64-stack into 64 lottery items.
@@ -1002,7 +1038,8 @@ public class RelicFeature implements Listener {
     public void onPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         ItemStack picked = event.getItem().getItemStack();
-        boolean changed = this.isRelicItem(picked) && this.normalizeRelicDurability(picked);
+        boolean changed = this.convertLegacyRelic(player, picked);
+        changed |= this.isRelicItem(picked) && this.normalizeRelicDurability(picked);
         changed |= this.normalizeStoredRelics(picked);
         if (changed) event.getItem().setItemStack(picked);
         tryTransform(picked, player);
@@ -1218,7 +1255,12 @@ public class RelicFeature implements Listener {
     public void onInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
-        if (item == null || !isRelicItem(item)) return;
+        if (item == null) return;
+        if (isRelicItem(item) && this.convertLegacyRelic(player, item)) {
+            player.getInventory().setItemInMainHand(item);
+            if (!isRelicItem(item) && getRelicId(item) == null) return;
+        }
+        if (getRelicId(item) == null) return;
 
         // Boat placement must reach vanilla untouched. This handler used to
         // rewrite the in-hand stack while handling durability/migration, which
@@ -1729,8 +1771,7 @@ public class RelicFeature implements Listener {
 
     private boolean isExcalibur(ItemStack item) {
         return item != null && this.isRelicItem(item)
-            && "decayed_sword".equals(this.getRelicId(item))
-            && item.getEnchantmentLevel(Enchantment.SMITE) >= 20;
+            && "decayed_sword".equals(this.getRelicId(item));
     }
 
     private ItemStack findExcalibur(Player player) {
@@ -2896,9 +2937,6 @@ public class RelicFeature implements Listener {
         if (this.normalizeRelicDurability(item)) {
             player.getInventory().setItemInMainHand(item);
         }
-        // Awakened Excalibur intentionally has a different display name and
-        // must never be reset to the plain decayed sword.
-        if ("decayed_sword".equals(id) && item.getEnchantmentLevel(Enchantment.SMITE) >= 20) return id;
         for (RelicType type : RelicType.values()) {
             if (type.id.equals(id)) {
                 // Refresh stale baked names/lore (e.g. renamed or re-styled relics).
@@ -3748,7 +3786,7 @@ public class RelicFeature implements Listener {
         this.tickDashGrounding(player);
         this.enforceSeaswimSpeed(player);
         ItemStack boots = player.getInventory().getBoots();
-        if (boots != null && isRelicItem(boots) && "skates".equals(getRelicId(boots)) && !player.isSneaking()) {
+        if (boots != null && "skates".equals(getRelicId(boots)) && !player.isSneaking()) {
             this.refreshGhostIce(player);
         } else {
             this.clearGhostIce(player.getUniqueId());
@@ -4233,7 +4271,8 @@ public class RelicFeature implements Listener {
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             ItemStack item = player.getInventory().getItem(slot);
             if (item == null) continue;
-            boolean itemChanged = this.isRelicItem(item) && this.normalizeRelicDurability(item);
+            boolean itemChanged = this.convertLegacyRelic(player, item);
+            itemChanged |= this.isRelicItem(item) && this.normalizeRelicDurability(item);
             itemChanged |= this.normalizeStoredRelics(item);
             if (itemChanged) {
                 player.getInventory().setItem(slot, item);
@@ -4244,7 +4283,8 @@ public class RelicFeature implements Listener {
         for (int slot = 0; slot < enderChest.getSize(); slot++) {
             ItemStack item = enderChest.getItem(slot);
             if (item == null) continue;
-            boolean itemChanged = this.isRelicItem(item) && this.normalizeRelicDurability(item);
+            boolean itemChanged = this.convertLegacyRelic(player, item);
+            itemChanged |= this.isRelicItem(item) && this.normalizeRelicDurability(item);
             itemChanged |= this.normalizeStoredRelics(item);
             if (itemChanged) {
                 enderChest.setItem(slot, item);
@@ -4310,7 +4350,7 @@ public class RelicFeature implements Listener {
     public void onPlayerInput(org.bukkit.event.player.PlayerInputEvent event) {
         Player player = event.getPlayer();
         ItemStack chest = player.getInventory().getChestplate();
-        boolean jetpack = chest != null && isRelicItem(chest) && "jetpack".equals(getRelicId(chest));
+        boolean jetpack = chest != null && "jetpack".equals(getRelicId(chest));
         boolean pulling = this.hookshotPulls.containsKey(player.getUniqueId());
         // Holding the sea heart takes priority over a worn jetpack; otherwise
         // the jump input that drives air-swimming would trigger the jetpack
@@ -4361,7 +4401,7 @@ public class RelicFeature implements Listener {
 
     private void tryGentleDescent(Player player) {
         ItemStack chest = player.getInventory().getChestplate();
-        if (chest == null || !isRelicItem(chest) || !"jetpack".equals(getRelicId(chest))) {
+        if (chest == null || !"jetpack".equals(getRelicId(chest))) {
             landingAssist.remove(player.getUniqueId());
             return;
         }
@@ -4413,7 +4453,7 @@ public class RelicFeature implements Listener {
      */
     private void tryHoverJetpack(Player player) {
         ItemStack chest = player.getInventory().getChestplate();
-        if (chest == null || !isRelicItem(chest) || !"jetpack".equals(getRelicId(chest))) return;
+        if (chest == null || !"jetpack".equals(getRelicId(chest))) return;
         if (!jetpackActive.contains(player.getUniqueId())) return;
         if (!player.getInventory().contains(Material.BLAZE_POWDER)) {
             player.sendMessage(ChatColor.RED + "ジェットパックの燃料(ブレイズパウダー)がありません！");

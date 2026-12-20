@@ -59,8 +59,8 @@ public final class TutorialFeature implements Listener {
          + "§7攻撃は左クリック。鉄の剣は配布済み。討伐数はステータス→討伐で確認できる。",
       "§e[3/7] Elite: §7さらに北の金ブロックの上の「✦ ELITE ✦」(紫の名前)を倒そう。\n"
          + "§7HPは3倍で硬いが、金リンゴ・ダイヤ・エンチャント本・レリックなどを落とす。討伐で100MP。",
-      "§e[4/7] レリック: §7配布された「バニーホップ」(ウサギの足)を右クリックで前方ダッシュ。\n"
-         + "§7レリックは素材の入手/クラフト時にごく低確率で変化し、Elite討伐でも2%でドロップ。売買不可。",
+      "§e[4/7] レリック: §7配布された「エクスカリバー・レプリカ」を右クリックで光の斬撃。\n"
+         + "§7レリックは神話に名を残す5種のみ。素材の入手/クラフト時にごく低確率で変化する。売買不可。",
       "§e[5/7] クエスト/目標: §7メニュー→クエストでデイリー/ウィークリーを確認。\n"
          + "§7メニュー→目標で「次にやること」をチェック。達成するとMPがもらえる。",
       "§e[6/7] 金床: §7道の先の金床で、配布された「ダメージ増加VI」の本を剣に合成。\n"
@@ -333,12 +333,12 @@ public final class TutorialFeature implements Listener {
       if (stage == 4) {
          org.bukkit.inventory.ItemStack relic =
             this.plugin.relicFeature.createRelicItem(
-               org.server.mifron.RelicFeature.RelicType.DASHFOOT);
+               org.server.mifron.RelicFeature.RelicType.EXCALIBUR_REPLICA);
          if (relic != null) {
             for (ItemStack leftover : player.getInventory().addItem(relic).values()) {
                player.getWorld().dropItemNaturally(player.getLocation(), leftover);
             }
-            player.sendMessage("§7レリック「バニーホップ」を受け取った。右クリックで前方へダッシュしよう。");
+            player.sendMessage("§7レリック「エクスカリバー・レプリカ」を受け取った。右クリックで光の斬撃を放とう。");
          }
       }
    }

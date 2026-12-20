@@ -51,17 +51,20 @@ class RelicRarityTest {
 
    @Test
    void initialBalanceMatchesTheIntendedExamples() {
-      // Calibration point requested by the owner.
-      assertEquals(0.0020, RelicFeature.RelicType.RESONANCE_CRYSTAL.chance, 1.0e-12,
-         "Resonance Crystal must be 0.20%");
       // The netherite sword used to be practically impossible (0.001%).
       assertTrue(RelicFeature.RelicType.DECAYED_SWORD.chance > 0.002,
          "netherite-sword relic needs a reasonable chance");
-      // Flight, any-enchant and grapple relics must stay chase items.
-      assertTrue(RelicFeature.RelicType.JETPACK.chance < 0.0005);
-      assertTrue(RelicFeature.RelicType.HOOKSHOT.chance < 0.0003);
-      // Common-mob sources should not be the easiest route to strong relics.
-      assertTrue(RelicFeature.RelicType.DASHFOOT.chance < 0.001);
+   }
+
+   @Test
+   void onlyMythNamedRelicsRemain() {
+      // 2026-12-20 reorganization: relics are the five myth-named items.
+      assertEquals(5, RelicFeature.RelicType.values().length);
+      assertEquals(java.util.Set.of("decayed_sword", "gaybolg", "excalibur_replica",
+            "artemis", "noahs_ark"),
+         Arrays.stream(RelicFeature.RelicType.values())
+            .map(type -> type.id).collect(java.util.stream.Collectors.toSet()));
+      assertTrue(RelicFeature.RelicType.DECAYED_SWORD.displayName.contains("エクスカリバー"));
    }
 
    private static RelicFeature.RelicType find(RelicFeature.MaterialRarity rarity, RelicFeature.RelicPower power) {

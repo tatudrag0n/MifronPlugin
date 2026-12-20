@@ -90,9 +90,9 @@ class RelicUpdateRulesTest {
 
    @Test
    void relicCatalogReflectsTheNewAndRemovedItems() {
-      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+      assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("endless_grimoire")));
-      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+      assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("infinite_bundle")));
       assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("repeating_crossbow")));
@@ -102,10 +102,10 @@ class RelicUpdateRulesTest {
          .anyMatch(type -> type.id.equals("artemis")));
          assertFalse(Arrays.stream(RelicFeature.RelicType.values())
             .anyMatch(type -> type.id.equals("sixshot_crossbow")));
-      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+      assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("ancient_slash_armor")));
       assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("infinite_blaze")));
-      assertTrue(RelicFeature.RelicType.LIGHTNING.displayName.contains("呼雷の銅杖"));
+      assertTrue(RelicFeature.RelicType.DECAYED_SWORD.displayName.contains("エクスカリバー"));
    }
 }

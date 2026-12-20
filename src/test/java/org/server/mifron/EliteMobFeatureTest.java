@@ -9,15 +9,6 @@ import org.junit.jupiter.api.Test;
 
 class EliteMobFeatureTest {
    @Test
-   void onlyEliteWardensGuaranteeTheResonanceCrystal() {
-      assertTrue(EliteMobFeature.guaranteesResonanceDrop(EntityType.WARDEN));
-      assertFalse(EliteMobFeature.guaranteesResonanceDrop(EntityType.ZOMBIE));
-      assertFalse(EliteMobFeature.guaranteesResonanceDrop(EntityType.WITHER_SKELETON));
-      assertFalse(EliteMobFeature.guaranteesResonanceDrop(EntityType.ENDER_DRAGON));
-      assertFalse(EliteMobFeature.guaranteesResonanceDrop(null));
-   }
-
-   @Test
    void everyHostileMobTypeCanBecomeElite() {
       assertTrue(EliteMobFeature.isEliteCandidate(EntityType.ZOMBIE));
       assertTrue(EliteMobFeature.isEliteCandidate(EntityType.SKELETON));
