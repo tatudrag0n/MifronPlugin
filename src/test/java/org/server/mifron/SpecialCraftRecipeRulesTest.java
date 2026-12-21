@@ -24,8 +24,8 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void catalogKeepsOnlyTheFiveChosenCrafts() {
-        // 既存4種（収穫の鎌は2026-12-21削除）+ 移行した現代技術ツール4種。
-        assertEquals(8, SpecialCraftCatalog.all().size());
+        // 既存3種（収穫の鎌・光のしずくは2026-12-21削除）+ 移行した現代技術ツール4種。
+        assertEquals(7, SpecialCraftCatalog.all().size());
         for (String moved : new String[] {"hookshot", "jetpack", "skates", "flamethrower"}) {
             assertNotNull(SpecialCraftCatalog.byId(moved), "移行ツールが無い: " + moved);
         }
@@ -73,17 +73,17 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void shapelessRecipeIgnoresOrder() {
-        SpecialCraftCatalog.Recipe light = SpecialCraftCatalog.byId("light_drop").recipe();
-        assertTrue(SpecialCraftRecipeRules.matches(light,
-            grid(Material.GLOWSTONE_DUST, Material.GLASS_BOTTLE)));
-        assertTrue(SpecialCraftRecipeRules.matches(light,
-            grid(null, Material.GLASS_BOTTLE, null,
-                Material.GLOWSTONE_DUST, null, null)));
+        SpecialCraftCatalog.Recipe net = SpecialCraftCatalog.byId("throw_net").recipe();
+        assertTrue(SpecialCraftRecipeRules.matches(net,
+            grid(Material.STRING, Material.STRING, Material.IRON_BARS)));
+        assertTrue(SpecialCraftRecipeRules.matches(net,
+            grid(null, Material.IRON_BARS, null,
+                Material.STRING, null, Material.STRING)));
         // 余分な材料があると成立しない
-        assertFalse(SpecialCraftRecipeRules.matches(light,
-            grid(Material.GLOWSTONE_DUST, Material.GLASS_BOTTLE, Material.STICK)));
+        assertFalse(SpecialCraftRecipeRules.matches(net,
+            grid(Material.STRING, Material.STRING, Material.IRON_BARS, Material.STICK)));
         // 足りない
-        assertFalse(SpecialCraftRecipeRules.matches(light, grid(Material.GLOWSTONE_DUST)));
+        assertFalse(SpecialCraftRecipeRules.matches(net, grid(Material.STRING)));
     }
 
     @Test

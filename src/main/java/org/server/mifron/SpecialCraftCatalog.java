@@ -7,7 +7,7 @@ import org.bukkit.Material;
 /**
  * 特殊クラフト（高度な作業台専用）のカタログ。
  *
- * <p>「バニラやレリックで代替できない遊び」だけを残す方針で選んだ5種と、
+ * <p>「バニラやレリックで代替できない遊び」だけを残す方針で選んだ3種と、
  * 2026-12-20のレリック再編で移行した現代技術ツール4種を定義する。
  * どれも高度な作業台でしか作れない。
  */
@@ -67,11 +67,10 @@ final class SpecialCraftCatalog {
     }
 
     /**
-     * 残す4種。
+     * 残す3種。
      *
      * <ul>
      *   <li>狙撃弓・連射式弩弓 — 既存の特殊クラフト（武器）。</li>
-     *   <li>光のしずく — 一時的な光源。置く手段がバニラに無い。</li>
      *   <li>投網 — 1アイテムでの範囲鈍足。バニラに無い。</li>
      * </ul>
      */
@@ -88,10 +87,6 @@ final class SpecialCraftCatalog {
                     "§7右クリック長押しで連射する。"),
                 shaped(new String[] {"D", "C", "B"},
                     Map.of('D', Material.DISPENSER, 'C', Material.CROSSBOW, 'B', Material.BARREL))),
-            new Def("light_drop", Material.GLOWSTONE_DUST, 1, "§e§l光のしずく",
-                List.of("§7瓶に閉じ込めた光。",
-                    "§7右クリックした面に光を灯す。35秒で消える。(CD 8秒)"),
-                shapeless(Material.GLOWSTONE_DUST, Material.GLASS_BOTTLE)),
             new Def("throw_net", Material.COBWEB, 1, "§7§l投網",
                 List.of("§7鉄の重りを編み込んだ網。",
                     "§7右クリックで前方8ブロック・半径4のMOBを鈍足にする。(CD 15秒)"),
@@ -128,7 +123,6 @@ final class SpecialCraftCatalog {
      */
     static String itemModel(String id) {
         if ("sniper_bow".equals(id) || "repeating_crossbow".equals(id)
-            || "light_drop".equals(id)
             || "throw_net".equals(id)) {
             return "special/" + id;
         }

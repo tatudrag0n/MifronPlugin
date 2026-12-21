@@ -65,7 +65,7 @@ Multiverse管理ワールドの実体は `world/dimensions/minecraft/<名前>/` 
 
 - ステータスUI：メニューからは扇状に進捗・討伐・称号・図鑑・転生の5タブを展開。討伐タブは討伐数＋エリート討伐状況を日本語Mob名（全87種）で表示。図鑑タブはレアアイテム発見状況。各タブ末尾の「追加」から公式サイトへ誘導。
 - 高度な金床は維持（エンチャント拡張）。チュートリアルで説明。
-- 特殊クラフト（高度な作業台専用・11種）: 狙撃弓 / 連射式弩弓 / 光のしずく / 投網 / フックショット / ジェットパック / スケートブーツ / 火炎放射器 / 暗視鏡 / 高度な作業台 / 鋼鉄かまど。後半4種のうちフックショット〜火炎放射器は2026-12-20のレリック再編で移行した現代技術ツールで、効果は `RelicFeature` の既存ハンドラを `special_craft` PDC で再利用する。定義は `SpecialCraftCatalog.java`（8種）と `SpecialCraftingFeature`（暗視鏡・高度な作業台・鋼鉄かまど）、効果は `SpecialCraftToolFeature` / `SpecialCraftCombatFeature` / `RelicFeature`、共通処理は `SpecialCraftKit.java`、レシピ照合は `SpecialCraftRecipeRules.java`（純粋関数）。
+- 特殊クラフト（高度な作業台専用・10種）: 狙撃弓 / 連射式弩弓 / 投網 / フックショット / ジェットパック / スケートブーツ / 火炎放射器 / 暗視鏡 / 高度な作業台 / 鋼鉄かまど。後半4種のうちフックショット〜火炎放射器は2026-12-20のレリック再編で移行した現代技術ツールで、効果は `RelicFeature` の既存ハンドラを `special_craft` PDC で再利用する。定義は `SpecialCraftCatalog.java`（7種）と `SpecialCraftingFeature`（暗視鏡・高度な作業台・鋼鉄かまど）、効果は `SpecialCraftToolFeature` / `SpecialCraftCombatFeature` / `RelicFeature`、共通処理は `SpecialCraftKit.java`、レシピ照合は `SpecialCraftRecipeRules.java`（純粋関数）。
 - 組み込みクエスト39件（デイリー/ウィークリー/マンスリー/定期/スペシャル/単発/隠し）。`quests.yml` とサイト同期で追加でき、稼働サーバーではこれより多くなる場合がある。
 - 称号21種＋特殊。未解放は「???」＋達成ヒント表示。装着はタブ表示に反映。
 - 進捗：mainワールドでの達成は無効（記録・報酬・称号なし、再取得可）。
@@ -125,7 +125,7 @@ Multiverse管理ワールドの実体は `world/dimensions/minecraft/<名前>/` 
 - `/mf menu|balance|pay|tutorial|guide|status|quest|merchant|protect|proposal|vote|gamerules|reload|relic <id>`（一部管理者専用）
 - `/mf quest propose|cancel|progress`、`/mf refer [code]`、`/mf event list|start <id> [分]|stop`
 - `/mf structure submit|submissions|register|generate|approve|reject|install|delete`（提出はBuild有効時、審査は管理者）
-- 管理者向け付与: `/mf excalibur [player]`（聖剣エクスカリバー）、`/mf specialcraft <id|all> [player]`（特殊クラフト全12種。別名 `/mf sc`）。IDはタブ補完で確認できる。
+- 管理者向け付与: `/mf excalibur [player]`（聖剣エクスカリバー）、`/mf specialcraft <id|all> [player]`（特殊クラフト全10種。別名 `/mf sc`）。IDはタブ補完で確認できる。
 - `/trade <player>|accept|deny|cancel|money <額>`
 - `/mifron merchant spawn|spawnrare|reroll|clear`
 - `/tutorial`（`/mf tutorial` の別名）
