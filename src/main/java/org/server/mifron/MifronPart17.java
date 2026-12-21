@@ -16,7 +16,7 @@ abstract class MifronPart17 extends MifronPart16 {
          this.sendMifronHelp(sender);
          return true;
       }
-      if (!(sender instanceof Player player) && !List.of("warning", "mp", "em", "emerald", "regen", "reload", "info", "list", "gamerules", "text", "structure", "proposal", "shelfshop", "makeelite", "shelfshop", "event", "relic", "ragnarok", "soulrecord").contains(args[0].toLowerCase(Locale.ROOT))) {
+      if (!(sender instanceof Player player) && !List.of("warning", "mp", "em", "emerald", "regen", "reload", "info", "list", "gamerules", "text", "structure", "proposal", "shelfshop", "makeelite", "shelfshop", "event", "relic", "ragnarok", "soulrecord", "enchantbook").contains(args[0].toLowerCase(Locale.ROOT))) {
          sender.sendMessage("Player only.");
          return true;
       }
@@ -87,6 +87,10 @@ abstract class MifronPart17 extends MifronPart16 {
          case "soulrecord" -> {
             if (this.denyUnlessPermission(sender, "mifron.relic.admin")) return true;
             this.soulRecordFeature.handleCommand(sender, args);
+         }
+         case "enchantbook" -> {
+            if (this.denyUnlessPermission(sender, "mifron.relic.admin")) return true;
+            this.customEnchantFeature.handleCommand(sender, args);
          }
          case "specialcraft", "sc", "specialcrafts" -> {
             if (this.denyUnlessPermission(sender, "mifron.specialcraft.admin")) return true;
