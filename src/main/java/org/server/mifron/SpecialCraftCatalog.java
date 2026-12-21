@@ -67,11 +67,10 @@ final class SpecialCraftCatalog {
     }
 
     /**
-     * 残す5種。
+     * 残す4種。
      *
      * <ul>
      *   <li>狙撃弓・連射式弩弓 — 既存の特殊クラフト（武器）。</li>
-     *   <li>収穫の鎌 — 3x3の一括収穫。バニラに無い。</li>
      *   <li>光のしずく — 一時的な光源。置く手段がバニラに無い。</li>
      *   <li>投網 — 1アイテムでの範囲鈍足。バニラに無い。</li>
      * </ul>
@@ -89,11 +88,6 @@ final class SpecialCraftCatalog {
                     "§7右クリック長押しで連射する。"),
                 shaped(new String[] {"D", "C", "B"},
                     Map.of('D', Material.DISPENSER, 'C', Material.CROSSBOW, 'B', Material.BARREL))),
-            new Def("harvest_scythe", Material.IRON_HOE, 1, "§a§l収穫の鎌",
-                List.of("§7刃を麦に合わせて鍛えた鎌。",
-                    "§7右クリックで周囲3x3の実った作物をまとめて収穫する。(CD 4秒)"),
-                shaped(new String[] {"IIW", "  S"},
-                    Map.of('I', Material.IRON_INGOT, 'W', Material.WHEAT, 'S', Material.STICK))),
             new Def("light_drop", Material.GLOWSTONE_DUST, 1, "§e§l光のしずく",
                 List.of("§7瓶に閉じ込めた光。",
                     "§7右クリックした面に光を灯す。35秒で消える。(CD 8秒)"),
@@ -134,7 +128,7 @@ final class SpecialCraftCatalog {
      */
     static String itemModel(String id) {
         if ("sniper_bow".equals(id) || "repeating_crossbow".equals(id)
-            || "harvest_scythe".equals(id) || "light_drop".equals(id)
+            || "light_drop".equals(id)
             || "throw_net".equals(id)) {
             return "special/" + id;
         }
