@@ -83,15 +83,27 @@ final class SpecialCraftingFeature implements Listener {
     }
 
     ItemStack createAdvancedCraftingTable() {
-        return this.createSpecialItem(Material.CRAFTING_TABLE, ChatColor.AQUA + "高度な作業台",
+        return this.withItemModel(this.createSpecialItem(Material.CRAFTING_TABLE,
+            ChatColor.AQUA + "高度な作業台",
             List.of(ChatColor.GRAY + "特殊クラフト専用の作業台。",
-                ChatColor.GRAY + "鋼鉄かまどなどの特殊クラフトはここで行う。"), ADVANCED_TABLE_ID);
+                ChatColor.GRAY + "鋼鉄かまどなどの特殊クラフトはここで行う。"), ADVANCED_TABLE_ID),
+            "special/advanced_crafting_table");
     }
 
     ItemStack createSteelFurnace() {
-        return this.createSpecialItem(Material.FURNACE, ChatColor.GOLD + "鋼鉄かまど",
+        return this.withItemModel(this.createSpecialItem(Material.FURNACE, ChatColor.GOLD + "鋼鉄かまど",
             List.of(ChatColor.GRAY + "精錬速度2倍。",
-                ChatColor.GRAY + "燃料の持ち時間2倍（燃料消費1/2）。"), STEEL_FURNACE_ID);
+                ChatColor.GRAY + "燃料の持ち時間2倍（燃料消費1/2）。"), STEEL_FURNACE_ID),
+            "special/steel_furnace");
+    }
+
+    private ItemStack withItemModel(ItemStack item, String model) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setItemModel(new org.bukkit.NamespacedKey(this.plugin, model));
+            item.setItemMeta(meta);
+        }
+        return item;
     }
     ItemStack nightVisionScope() {
         ItemStack item = this.createSpecialItem(Material.SPYGLASS, ChatColor.DARK_GREEN + "暗視鏡",

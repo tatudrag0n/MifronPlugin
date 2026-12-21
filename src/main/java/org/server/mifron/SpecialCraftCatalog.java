@@ -130,14 +130,13 @@ final class SpecialCraftCatalog {
 
     /**
      * リソースパックのアイテムモデルキー（無ければ null）。
-     * 狙撃弓と連射式弩弓だけは専用テクスチャを持つ。
+     * 全種が専用テクスチャを持つ（2026-12-21 閉ループ2周目で未整備分を追加）。
      */
     static String itemModel(String id) {
-        if ("sniper_bow".equals(id)) {
-            return "special/sniper_bow";
-        }
-        if ("repeating_crossbow".equals(id)) {
-            return "special/repeating_crossbow";
+        if ("sniper_bow".equals(id) || "repeating_crossbow".equals(id)
+            || "harvest_scythe".equals(id) || "light_drop".equals(id)
+            || "throw_net".equals(id)) {
+            return "special/" + id;
         }
         // 移行ツールは旧レリックのアイコンをそのまま使う。
         if ("hookshot".equals(id) || "jetpack".equals(id) || "skates".equals(id)) {
