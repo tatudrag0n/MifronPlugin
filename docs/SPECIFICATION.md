@@ -65,7 +65,7 @@ Multiverse管理ワールドの実体は `world/dimensions/minecraft/<名前>/` 
 
 - ステータスUI：メニューからは扇状に進捗・討伐・称号・図鑑・転生の5タブを展開。討伐タブは討伐数＋エリート討伐状況を日本語Mob名（全87種）で表示。図鑑タブはレアアイテム発見状況。各タブ末尾の「追加」から公式サイトへ誘導。
 - 高度な金床は維持（エンチャント拡張）。チュートリアルで説明。
-- 特殊クラフト（高度な作業台専用・12種）: 狙撃弓 / 連射式弩弓 / 収穫の鎌 / 光のしずく / 投網 / フックショット / ジェットパック / スケートブーツ / 火炎放射器 / 暗視鏡 / 高度な作業台 / 鋼鉄かまど。後半4種のうちフックショット〜火炎放射器は2026-12-20のレリック再編で移行した現代技術ツールで、効果は `RelicFeature` の既存ハンドラを `special_craft` PDC で再利用する。定義は `SpecialCraftCatalog.java`（9種）と `SpecialCraftingFeature`（暗視鏡・高度な作業台・鋼鉄かまど）、効果は `SpecialCraftToolFeature` / `SpecialCraftCombatFeature` / `RelicFeature`、共通処理は `SpecialCraftKit.java`、レシピ照合は `SpecialCraftRecipeRules.java`（純粋関数）。
+- 特殊クラフト（高度な作業台専用・11種）: 狙撃弓 / 連射式弩弓 / 光のしずく / 投網 / フックショット / ジェットパック / スケートブーツ / 火炎放射器 / 暗視鏡 / 高度な作業台 / 鋼鉄かまど。後半4種のうちフックショット〜火炎放射器は2026-12-20のレリック再編で移行した現代技術ツールで、効果は `RelicFeature` の既存ハンドラを `special_craft` PDC で再利用する。定義は `SpecialCraftCatalog.java`（8種）と `SpecialCraftingFeature`（暗視鏡・高度な作業台・鋼鉄かまど）、効果は `SpecialCraftToolFeature` / `SpecialCraftCombatFeature` / `RelicFeature`、共通処理は `SpecialCraftKit.java`、レシピ照合は `SpecialCraftRecipeRules.java`（純粋関数）。
 - 組み込みクエスト39件（デイリー/ウィークリー/マンスリー/定期/スペシャル/単発/隠し）。`quests.yml` とサイト同期で追加でき、稼働サーバーではこれより多くなる場合がある。
 - 称号21種＋特殊。未解放は「???」＋達成ヒント表示。装着はタブ表示に反映。
 - 進捗：mainワールドでの達成は無効（記録・報酬・称号なし、再取得可）。
