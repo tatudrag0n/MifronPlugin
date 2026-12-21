@@ -24,8 +24,8 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void catalogKeepsOnlyTheFiveChosenCrafts() {
-        // 既存5種 + 2026-12-20レリック再編で移行した現代技術ツール4種。
-        assertEquals(9, SpecialCraftCatalog.all().size());
+        // 既存4種（収穫の鎌は2026-12-21削除）+ 移行した現代技術ツール4種。
+        assertEquals(8, SpecialCraftCatalog.all().size());
         for (String moved : new String[] {"hookshot", "jetpack", "skates", "flamethrower"}) {
             assertNotNull(SpecialCraftCatalog.byId(moved), "移行ツールが無い: " + moved);
         }
@@ -42,31 +42,33 @@ class SpecialCraftRecipeRulesTest {
         for (String removed : new String[] {"fireproof_cloak", "safety_harness", "artisan_apron",
             "deep_diver_helm", "wind_feather", "portable_crafting_table", "portable_ender_chest",
             "campfire_kit", "folding_boat", "scaffold_pack", "field_bandage", "antidote_honey",
-            "repair_hammer", "blow_dart", "smoke_bomb", "spider_lens", "frost_vial"}) {
+            "repair_hammer", "harvest_scythe", "blow_dart", "smoke_bomb", "spider_lens", "frost_vial"}) {
             assertNull(SpecialCraftCatalog.byId(removed), "削除したはずのIDが残っている: " + removed);
         }
     }
 
     @Test
     void shapedRecipeMatchesAnywhereInTheTable() {
-        SpecialCraftCatalog.Recipe scythe = SpecialCraftCatalog.byId("harvest_scythe").recipe();
-        // 左上に置いた場合（鉄 鉄 小麦 / 空 空 棒）
+        SpecialCraftCatalog.Recipe scythe = SpecialCraftCatalog.byId("repeating_crossbow").recipe();
+        // 左列に置いた場合（発射装置 / クロスボウ / 樽）
         assertTrue(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.IRON_INGOT, Material.IRON_INGOT, Material.WHEAT,
-                null, null, Material.STICK)));
-        // 1行下にずらした場合
+            grid(Material.DISPENSER, null, null,
+                Material.CROSSBOW, null, null,
+                Material.BARREL, null, null)));
+        // 右列にずらした場合
         assertTrue(SpecialCraftRecipeRules.matches(scythe,
-            grid(null, null, null,
-                Material.IRON_INGOT, Material.IRON_INGOT, Material.WHEAT,
-                null, null, Material.STICK)));
+            grid(null, null, Material.DISPENSER,
+                null, null, Material.CROSSBOW,
+                null, null, Material.BARREL)));
         // 別物を混ぜると成立しない
         assertFalse(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.IRON_INGOT, Material.IRON_INGOT, Material.WHEAT,
-                Material.DIRT, null, Material.STICK)));
+            grid(Material.DISPENSER, Material.DIRT, null,
+                Material.CROSSBOW, null, null,
+                Material.BARREL, null, null)));
         // 素材が足りない
         assertFalse(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.IRON_INGOT, Material.IRON_INGOT,
-                null, Material.STICK)));
+            grid(Material.DISPENSER, null, null,
+                Material.CROSSBOW, null, null)));
     }
 
     @Test
