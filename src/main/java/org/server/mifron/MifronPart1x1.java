@@ -164,10 +164,6 @@ abstract class MifronPart1x1 extends MifronPart1 {
       this.mifron().runStartupStep("start relic magnet task", this.relicFeature::startMagnetTask);
       this.mifron().runStartupStep("register special craft refund events", () ->
          Bukkit.getPluginManager().registerEvents(this.specialCraftToolFeature, this));
-      this.mifron().runStartupStep("register special craft items", () -> {
-         Bukkit.getPluginManager().registerEvents(this.specialCraftFeature, this);
-         this.specialCraftFeature.registerRecipes();
-      });
       this.mifron().runStartupStep("register artemis relic events", () ->
          Bukkit.getPluginManager().registerEvents(this.artemisFeature, this));
       this.mifron().runStartupStep("register soul record events", () ->

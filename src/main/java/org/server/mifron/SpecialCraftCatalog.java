@@ -7,8 +7,8 @@ import org.bukkit.Material;
 /**
  * 特殊クラフト（高度な作業台専用）のカタログ。
  *
- * <p>「バニラやレリックで代替できない遊び」だけを残す方針で選んだ3種と、
- * 2026-12-20のレリック再編で移行した現代技術ツール4種を定義する。
+ * <p>2026-12-20のレリック再編で移行した現代技術ツール4種を定義する。
+ * 狙撃弓・連射式弩弓・投網は2026-12-21に削除した。
  * どれも高度な作業台でしか作れない。
  */
 final class SpecialCraftCatalog {
@@ -66,31 +66,9 @@ final class SpecialCraftCatalog {
         return new Recipe(true, null, ingredients);
     }
 
-    /**
-     * 残す3種。
-     *
-     * <ul>
-     *   <li>狙撃弓・連射式弩弓 — 既存の特殊クラフト（武器）。</li>
-     *   <li>投網 — 1アイテムでの範囲鈍足。バニラに無い。</li>
-     * </ul>
-     */
+    /** 現代技術ツール4種。 */
     private static List<Def> build() {
         return List.of(
-            new Def("sniper_bow", Material.BOW, 1, "§2§l狙撃弓",
-                List.of("§7望遠鏡と弓を組み合わせた長弓。",
-                    "§7威力は通常の弓と同じだが、",
-                    "§72倍まで引き絞ると弾速と威力が増す。"),
-                shapeless(Material.SPYGLASS, Material.BOW)),
-            new Def("repeating_crossbow", Material.CROSSBOW, 1, "§8§l連射式弩弓",
-                List.of("§7発射装置・クロスボウ・樽を組み合わせた連弩。",
-                    "§7攻撃力と耐久は通常のクロスボウと同じ。",
-                    "§7右クリック長押しで連射する。"),
-                shaped(new String[] {"D", "C", "B"},
-                    Map.of('D', Material.DISPENSER, 'C', Material.CROSSBOW, 'B', Material.BARREL))),
-            new Def("throw_net", Material.COBWEB, 1, "§7§l投網",
-                List.of("§7鉄の重りを編み込んだ網。",
-                    "§7右クリックで前方8ブロック・半径4のMOBを鈍足にする。(CD 15秒)"),
-                shapeless(Material.STRING, Material.STRING, Material.IRON_BARS)),
             // 2026-12-20 レリック再編で移行した現代技術ツール4種。
             // 効果は RelicFeature の既存ハンドラを special_craft PDC で再利用する。
             new Def("hookshot", Material.FISHING_ROD, 1, "§6§lフックショット",
@@ -122,10 +100,6 @@ final class SpecialCraftCatalog {
      * 全種が専用テクスチャを持つ（2026-12-21 閉ループ2周目で未整備分を追加）。
      */
     static String itemModel(String id) {
-        if ("sniper_bow".equals(id) || "repeating_crossbow".equals(id)
-            || "throw_net".equals(id)) {
-            return "special/" + id;
-        }
         // 移行ツールは旧レリックのアイコンをそのまま使う。
         if ("hookshot".equals(id) || "jetpack".equals(id) || "skates".equals(id)) {
             return "relic/" + id;

@@ -23,6 +23,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.VillagerAcquireTradeEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.world.LootGenerateEvent;
@@ -37,6 +38,8 @@ import org.bukkit.persistence.PersistentDataType;
  * <p>バニラのエンチャント登録はせず、PDC（{@code mifron:custom_enchant_<id>}）
  * ＋lore＋効果リスナーで実装する。入手はトライアルチャンバー戦利品と
  * 司書村人の取引で得るエンチャント本を金床で付与する。
+ * 付与には辰砂インゴット1個を消費する（2026-12-21、Mistral判定で
+ * 鉱脈の羅針盤削除後の辰砂の用途として採用）。
  * Nexus Gear はログイン時に再構築されるため、Nexus 側でこの PDC と
  * lore 行を引き継ぐ（Gear.java の preserveCustomEnchants）。
  */
@@ -192,6 +195,31 @@ public final class CustomEnchantFeature implements Listener {
         this.applyTo(result, kind, merged);
         event.getView().setRepairCost(CustomEnchantRules.anvilCost(merged));
         event.setResult(result);
+    }
+
+    /** 付与の確定時に辰砂インゴット1個を消費する。無ければ取り出しを止める。 */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onAnvilTake(InventoryClickEvent event) {
+        if (!(event.getInventory() instanceof org.bukkit.inventory.AnvilInventory anvil)
+            || event.getSlot() != 2
+            || !(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        ItemStack right = anvil.getItem(1);
+        if (this.bookKind(right) == null || anvil.getItem(2) == null) {
+            return;
+        }
+        NamespacedKey forgeKey = new NamespacedKey("mifron", "forge_item");
+        for (ItemStack stack : player.getInventory().getContents()) {
+            if (stack != null && stack.hasItemMeta()
+                && "cinnabar_ingot".equals(stack.getItemMeta()
+                    .getPersistentDataContainer().get(forgeKey, PersistentDataType.STRING))) {
+                stack.setAmount(stack.getAmount() - 1);
+                return;
+            }
+        }
+        event.setCancelled(true);
+        player.sendMessage("§c独自エンチャントの付与には辰砂インゴットが1個必要です。");
     }
 
     // ------------------------------------------------------------------

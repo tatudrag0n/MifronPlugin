@@ -24,8 +24,8 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void catalogKeepsOnlyTheFiveChosenCrafts() {
-        // 既存3種（収穫の鎌・光のしずくは2026-12-21削除）+ 移行した現代技術ツール4種。
-        assertEquals(7, SpecialCraftCatalog.all().size());
+        // 移行した現代技術ツール4種のみ（狙撃弓・連射式弩弓・投網は2026-12-21削除）。
+        assertEquals(4, SpecialCraftCatalog.all().size());
         for (String moved : new String[] {"hookshot", "jetpack", "skates", "flamethrower"}) {
             assertNotNull(SpecialCraftCatalog.byId(moved), "移行ツールが無い: " + moved);
         }
@@ -42,6 +42,7 @@ class SpecialCraftRecipeRulesTest {
         for (String removed : new String[] {"fireproof_cloak", "safety_harness", "artisan_apron",
             "deep_diver_helm", "wind_feather", "portable_crafting_table", "portable_ender_chest",
             "campfire_kit", "folding_boat", "scaffold_pack", "field_bandage", "antidote_honey",
+            "sniper_bow", "repeating_crossbow", "throw_net",
             "repair_hammer", "harvest_scythe", "blow_dart", "smoke_bomb", "spider_lens", "frost_vial"}) {
             assertNull(SpecialCraftCatalog.byId(removed), "削除したはずのIDが残っている: " + removed);
         }
@@ -49,31 +50,32 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void shapedRecipeMatchesAnywhereInTheTable() {
-        SpecialCraftCatalog.Recipe scythe = SpecialCraftCatalog.byId("repeating_crossbow").recipe();
-        // 左列に置いた場合（発射装置 / クロスボウ / 樽）
-        assertTrue(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.DISPENSER, null, null,
-                Material.CROSSBOW, null, null,
-                Material.BARREL, null, null)));
-        // 右列にずらした場合
-        assertTrue(SpecialCraftRecipeRules.matches(scythe,
-            grid(null, null, Material.DISPENSER,
-                null, null, Material.CROSSBOW,
-                null, null, Material.BARREL)));
+        SpecialCraftCatalog.Recipe hook = SpecialCraftCatalog.byId("hookshot").recipe();
+        // 左上に置いた場合（鉄 鉄 / 鉄 釣竿）
+        assertTrue(SpecialCraftRecipeRules.matches(hook,
+            grid(Material.IRON_INGOT, Material.IRON_INGOT, null,
+                Material.IRON_INGOT, Material.FISHING_ROD, null,
+                null, null, null)));
+        // 右下にずらした場合
+        assertTrue(SpecialCraftRecipeRules.matches(hook,
+            grid(null, Material.IRON_INGOT, Material.IRON_INGOT,
+                null, Material.IRON_INGOT, Material.FISHING_ROD,
+                null, null, null)));
         // 別物を混ぜると成立しない
-        assertFalse(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.DISPENSER, Material.DIRT, null,
-                Material.CROSSBOW, null, null,
-                Material.BARREL, null, null)));
+        assertFalse(SpecialCraftRecipeRules.matches(hook,
+            grid(Material.IRON_INGOT, Material.DIRT, null,
+                Material.IRON_INGOT, Material.FISHING_ROD, null,
+                null, null, null)));
         // 素材が足りない
-        assertFalse(SpecialCraftRecipeRules.matches(scythe,
-            grid(Material.DISPENSER, null, null,
-                Material.CROSSBOW, null, null)));
+        assertFalse(SpecialCraftRecipeRules.matches(hook,
+            grid(Material.IRON_INGOT, Material.IRON_INGOT, null,
+                Material.IRON_INGOT, null, null)));
     }
 
     @Test
     void shapelessRecipeIgnoresOrder() {
-        SpecialCraftCatalog.Recipe net = SpecialCraftCatalog.byId("throw_net").recipe();
+        SpecialCraftCatalog.Recipe net = new SpecialCraftCatalog.Recipe(true, null,
+            new Material[] {Material.STRING, Material.STRING, Material.IRON_BARS});
         assertTrue(SpecialCraftRecipeRules.matches(net,
             grid(Material.STRING, Material.STRING, Material.IRON_BARS)));
         assertTrue(SpecialCraftRecipeRules.matches(net,
@@ -88,7 +90,8 @@ class SpecialCraftRecipeRulesTest {
 
     @Test
     void duplicateIngredientsNeedTheSameCount() {
-        SpecialCraftCatalog.Recipe net = SpecialCraftCatalog.byId("throw_net").recipe();
+        SpecialCraftCatalog.Recipe net = new SpecialCraftCatalog.Recipe(true, null,
+            new Material[] {Material.STRING, Material.STRING, Material.IRON_BARS});
         assertTrue(SpecialCraftRecipeRules.matches(net,
             grid(Material.STRING, Material.STRING, Material.IRON_BARS)));
         assertFalse(SpecialCraftRecipeRules.matches(net,

@@ -21,7 +21,7 @@ final class SpecialCraftToolFeature implements Listener {
         this.kit = kit;
     }
 
-    /** 削除済み「収穫の鎌」「光のしずく」は素材へ返却する（2026-12-21 削除）。 */
+    /** 削除済み「収穫の鎌」「光のしずく」「狙撃弓」「連射式弩弓」「投網」は素材へ返却する（2026-12-21 削除）。 */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         org.bukkit.inventory.Inventory inv = event.getPlayer().getInventory();
@@ -29,6 +29,19 @@ final class SpecialCraftToolFeature implements Listener {
             ItemStack item = inv.getItem(slot);
             if (item != null && "harvest_scythe".equals(this.kit.idOf(item))) {
                 inv.setItem(slot, new ItemStack(Material.IRON_INGOT, 2));
+            }
+            if (item != null && "sniper_bow".equals(this.kit.idOf(item))) {
+                inv.setItem(slot, new ItemStack(Material.BOW, 1));
+                inv.addItem(new ItemStack(Material.SPYGLASS, 1));
+            }
+            if (item != null && "repeating_crossbow".equals(this.kit.idOf(item))) {
+                inv.setItem(slot, new ItemStack(Material.CROSSBOW, 1));
+                inv.addItem(new ItemStack(Material.DISPENSER, 1),
+                    new ItemStack(Material.BARREL, 1));
+            }
+            if (item != null && "throw_net".equals(this.kit.idOf(item))) {
+                inv.setItem(slot, new ItemStack(Material.STRING, 2));
+                inv.addItem(new ItemStack(Material.IRON_BARS, 1));
             }
             if (item != null && "light_drop".equals(this.kit.idOf(item))) {
                 inv.setItem(slot, new ItemStack(Material.GLOWSTONE_DUST, 1));
