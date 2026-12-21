@@ -172,6 +172,8 @@ abstract class MifronPart1x1 extends MifronPart1 {
          Bukkit.getPluginManager().registerEvents(this.artemisFeature, this));
       this.mifron().runStartupStep("register soul record events", () ->
          Bukkit.getPluginManager().registerEvents(this.soulRecordFeature, this));
+      this.mifron().runStartupStep("register custom enchant events", () ->
+         Bukkit.getPluginManager().registerEvents(this.customEnchantFeature, this));
       this.mifron().runStartupStep("start relic resource pack delivery", () -> {
          Bukkit.getPluginManager().registerEvents(this.resourcePackFeature, this);
          this.resourcePackFeature.start();
