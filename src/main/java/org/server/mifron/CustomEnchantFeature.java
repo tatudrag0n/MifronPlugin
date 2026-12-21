@@ -216,7 +216,9 @@ public final class CustomEnchantFeature implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player attacker
-            && CustomEnchantRules.isArtifice(event.getEntity().getType().name())) {
+            && (CustomEnchantRules.isArtifice(event.getEntity().getType().name())
+                || event.getEntity().getPersistentDataContainer().has(
+                    new NamespacedKey("mifron", "artificial"), PersistentDataType.BYTE))) {
             int level = this.levelOf(attacker.getInventory().getItemInMainHand(),
                 CustomEnchantRules.Kind.ARTIFICE_BANE);
             if (level > 0) {
