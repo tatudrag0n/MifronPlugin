@@ -9,7 +9,7 @@ package org.server.mifron;
  */
 public final class SpecialCraftFeature {
 
-    /** Slot kind codes used by the advanced crafting table. */
+    /** Slot kind codes used by the night vision scope recipe. */
     public static final int SLOT_EMPTY = 0;
     public static final int SLOT_SPYGLASS = 1;
     public static final int SLOT_NIGHT_VISION_POTION = 2;

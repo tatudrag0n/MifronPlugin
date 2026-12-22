@@ -7,14 +7,10 @@ import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockState;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.inventory.FurnaceBurnEvent;
-import org.bukkit.event.inventory.FurnaceStartSmeltEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
@@ -22,13 +18,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 /**
- * Survival quality-of-life crafting stations:
- * - advanced crafting table: four iron blocks in a square, made in a normal table.
- * - steel furnace: eight iron blocks around a furnace, only craftable at the
- *   advanced crafting table. Smelts twice as fast and burns fuel for twice as
- *   long.
- * - night vision scope: a night vision potion plus a spyglass, shapeless,
- *   only craftable at the advanced crafting table.
+ * 特殊クラフトのうち、暗視鏡のレシピを受け持つ。
+ *
+ * <p>高度な作業台と鋼鉄かまどは2026-12-22に削除した。特殊クラフトは
+ * 通常の作業台で作れる。既存所持品はログイン時に素材返却
+ * （SpecialCraftToolFeature）、設置済みブロックは壊したときに素材返却する。
+ * 設置済みの鋼鉄かまどは通常のかまどとして動作する（速度・燃料の特典なし）。
  */
 final class SpecialCraftingFeature implements Listener {
     static final String ADVANCED_TABLE_ID = "advanced_crafting_table";
@@ -47,6 +42,7 @@ final class SpecialCraftingFeature implements Listener {
         this.tableFile = new java.io.File(plugin.getDataFolder(), "advanced-tables.yml");
     }
 
+    /** 設置済み高度な作業台の位置一覧（壊したときの素材返却用に読み込む）。 */
     void load() {
         this.advancedTables.clear();
         if (!this.tableFile.exists()) return;
@@ -82,29 +78,6 @@ final class SpecialCraftingFeature implements Listener {
         }
     }
 
-    ItemStack createAdvancedCraftingTable() {
-        return this.withItemModel(this.createSpecialItem(Material.CRAFTING_TABLE,
-            ChatColor.AQUA + "高度な作業台",
-            List.of(ChatColor.GRAY + "特殊クラフト専用の作業台。",
-                ChatColor.GRAY + "鋼鉄かまどなどの特殊クラフトはここで行う。"), ADVANCED_TABLE_ID),
-            "special/advanced_crafting_table");
-    }
-
-    ItemStack createSteelFurnace() {
-        return this.withItemModel(this.createSpecialItem(Material.FURNACE, ChatColor.GOLD + "鋼鉄かまど",
-            List.of(ChatColor.GRAY + "精錬速度2倍。",
-                ChatColor.GRAY + "燃料の持ち時間2倍（燃料消費1/2）。"), STEEL_FURNACE_ID),
-            "special/steel_furnace");
-    }
-
-    private ItemStack withItemModel(ItemStack item, String model) {
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.setItemModel(new org.bukkit.NamespacedKey(this.plugin, model));
-            item.setItemMeta(meta);
-        }
-        return item;
-    }
     ItemStack nightVisionScope() {
         ItemStack item = this.createSpecialItem(Material.SPYGLASS, ChatColor.DARK_GREEN + "暗視鏡",
             List.of("§7覗いている間だけ暗視を得る。", "§8特殊クラフト"), "night_vision_scope");
@@ -115,8 +88,6 @@ final class SpecialCraftingFeature implements Listener {
         }
         return item;
     }
-
-
 
     private ItemStack createSpecialItem(Material material, String name, List<String> lore, String id) {
         ItemStack item = new ItemStack(material);
@@ -130,100 +101,22 @@ final class SpecialCraftingFeature implements Listener {
         return item;
     }
 
-    private String specialItemId(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return null;
-        return item.getItemMeta().getPersistentDataContainer().get(this.specialItemKey, PersistentDataType.STRING);
-    }
-
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareCraft(PrepareItemCraftEvent event) {
         CraftingInventory inventory = event.getInventory();
         ItemStack[] matrix = inventory.getMatrix();
         if (matrix == null || matrix.length != 9) return;
 
-        // The advanced table itself is the one recipe that works anywhere.
-        if (SpecialCraftingRules.isAdvancedCraftingTable(matrix)) {
-            inventory.setResult(this.createAdvancedCraftingTable());
-            return;
-        }
-
-        if (!this.isAtAdvancedTable(inventory)) return;
-        if (SpecialCraftingRules.isSteelFurnace(matrix)) {
-            inventory.setResult(this.createSteelFurnace());
-            return;
-        }
-        // 暗視鏡: 暗視ポーション + 望遠鏡（不定形、高度な作業台のみ）。
+        // 暗視鏡: 暗視ポーション + 望遠鏡（不定形、通常の作業台で作成可）。
         if (SpecialCraftingRules.matchesNightVisionScope(matrix)) {
             inventory.setResult(this.nightVisionScope());
         }
     }
 
-    /** レシピ判定用に、各スロットの中身を種別番号へ落とす。 */
-    private int[] slotKinds(ItemStack[] matrix) {
-        int[] kinds = new int[matrix.length];
-        for (int slot = 0; slot < matrix.length; slot++) {
-            kinds[slot] = slotKind(matrix[slot]);
-        }
-        return kinds;
-    }
-
-    /** 未知のアイテムは -1（どのレシピにも一致しない）。 */
-    private static int slotKind(ItemStack item) {
-        if (item == null) return SpecialCraftFeature.SLOT_EMPTY;
-        if (item.getType().isAir() || item.getAmount() <= 0) {
-            return SpecialCraftFeature.SLOT_EMPTY;
-        }
-        if (item.getType() == Material.SPYGLASS) return SpecialCraftFeature.SLOT_SPYGLASS;
-        if (isNightVisionPotion(item)) return SpecialCraftFeature.SLOT_NIGHT_VISION_POTION;
-        return -1;
-    }
-
-    private static boolean isNightVisionPotion(ItemStack item) {
-        Material type = item.getType();
-        if (type != Material.POTION && type != Material.SPLASH_POTION
-            && type != Material.LINGERING_POTION) {
-            return false;
-        }
-        if (!(item.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta potion)) {
-            return false;
-        }
-        if (potion.hasCustomEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION)) {
-            return true;
-        }
-        return potion.getBasePotionType() == org.bukkit.potion.PotionType.NIGHT_VISION;
-    }
-
-    boolean isAtAdvancedTable(CraftingInventory inventory) {
-        if (inventory.getLocation() == null) return false;
-        Block block = inventory.getLocation().getBlock();
-        if (block.getType() != Material.CRAFTING_TABLE) return false;
-        return this.advancedTables.contains(block.getLocation());
-    }
-
-    @EventHandler
-    public void onPlace(BlockPlaceEvent event) {
-        ItemStack item = event.getItemInHand();
-        String id = this.specialItemId(item);
-        if (id == null) return;
-        Block block = event.getBlockPlaced();
-        if (ADVANCED_TABLE_ID.equals(id) && block.getType() == Material.CRAFTING_TABLE) {
-            this.advancedTables.add(block.getLocation());
-            this.save();
-            event.getPlayer().sendMessage(ChatColor.AQUA + "高度な作業台を設置した。");
-        } else if (STEEL_FURNACE_ID.equals(id) && block.getType() == Material.FURNACE) {
-            this.markBlock(block, this.steelFurnaceBlockKey);
-            event.getPlayer().sendMessage(ChatColor.GOLD + "鋼鉄かまどを設置した。");
-        }
-    }
-
-    private void markBlock(Block block, NamespacedKey key) {
-        BlockState state = block.getState();
-        if (state instanceof org.bukkit.block.TileState tile) {
-            tile.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);
-            tile.update(true, false);
-        }
-    }
-
+    /**
+     * 設置済みの高度な作業台／鋼鉄かまどを壊したら、アイテムではなく
+     * 素材（鉄ブロック4個／鉄ブロック8個＋かまど）を返却する。
+     */
     @EventHandler
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
@@ -231,26 +124,18 @@ final class SpecialCraftingFeature implements Listener {
             if (this.advancedTables.remove(block.getLocation())) {
                 this.save();
                 event.setDropItems(false);
-                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), this.createAdvancedCraftingTable());
+                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.IRON_BLOCK, 4));
             }
         } else if (block.getType() == Material.FURNACE) {
             if (this.isSteelFurnace(block)) {
                 event.setDropItems(false);
-                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), this.createSteelFurnace());
+                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.IRON_BLOCK, 8));
+                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5),
+                    new ItemStack(Material.FURNACE, 1));
             }
         }
-    }
-
-    @EventHandler
-    public void onFurnaceStartSmelt(FurnaceStartSmeltEvent event) {
-        if (!this.isSteelFurnace(event.getBlock())) return;
-        event.setTotalCookTime(SpecialCraftingRules.steelFurnaceCookTime(event.getTotalCookTime()));
-    }
-
-    @EventHandler
-    public void onFurnaceBurn(FurnaceBurnEvent event) {
-        if (!this.isSteelFurnace(event.getBlock())) return;
-        event.setBurnTime(SpecialCraftingRules.steelFurnaceBurnTime(event.getBurnTime()));
     }
 
     private boolean isSteelFurnace(Block block) {

@@ -147,6 +147,8 @@ abstract class MifronBase extends JavaPlugin implements Listener, TabExecutor {
    protected final RelicFeature relicFeature = new RelicFeature((Mifron) this);
    protected final SpecialCraftToolFeature specialCraftToolFeature =
        new SpecialCraftToolFeature((Mifron) this, new SpecialCraftKit((Mifron) this));
+   protected final SpecialCraftBenchFeature specialCraftBenchFeature =
+       new SpecialCraftBenchFeature((Mifron) this, new SpecialCraftKit((Mifron) this));
    protected final SoulRecordFeature soulRecordFeature = new SoulRecordFeature((Mifron) this);
    protected final CustomEnchantFeature customEnchantFeature = new CustomEnchantFeature((Mifron) this);
    protected final ArtemisFeature artemisFeature = new ArtemisFeature((Mifron) this);

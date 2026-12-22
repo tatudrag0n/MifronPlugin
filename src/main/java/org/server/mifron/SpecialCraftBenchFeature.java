@@ -9,10 +9,9 @@ import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * 高度な作業台での特殊クラフト20種のレシピを受け持つ。
+ * 特殊クラフト（現代技術ツール4種）のレシピを受け持つ。
  *
- * <p>ここで結果を差し替えるのは「高度な作業台の上」だけで、通常の作業台では
- * 何もしない（＝通常作業台では作れない）。
+ * <p>高度な作業台は2026-12-22に削除したため、通常の作業台で作れる。
  */
 final class SpecialCraftBenchFeature implements Listener {
 
@@ -45,10 +44,6 @@ final class SpecialCraftBenchFeature implements Listener {
             empty = false;
         }
         if (empty) {
-            return;
-        }
-        // 高度な作業台のときだけ特殊クラフトを成立させる。
-        if (!this.plugin.specialCraftingFeature.isAtAdvancedTable(inventory)) {
             return;
         }
         String id = SpecialCraftRecipeRules.findMatch(SpecialCraftCatalog.all(), grid);

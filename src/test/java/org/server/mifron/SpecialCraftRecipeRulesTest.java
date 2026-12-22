@@ -11,7 +11,7 @@ import java.util.Set;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
-/** 高度な作業台の特殊クラフト（カタログとレシピ照合）の純粋ルールテスト。 */
+/** 特殊クラフト（カタログとレシピ照合）の純粋ルールテスト。 */
 class SpecialCraftRecipeRulesTest {
 
     private static Material[] grid(Material... cells) {

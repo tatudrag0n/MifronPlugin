@@ -5,7 +5,7 @@ import java.util.Map;
 import org.bukkit.Material;
 
 /**
- * 高度な作業台のレシピ照合ロジック（純粋関数のみ）。
+ * 特殊クラフトのレシピ照合ロジック（純粋関数のみ）。
  *
  * <p>Bukkit のイベントや ItemStack に依存しないので、ユニットテストで
  * 「材料の並びが正しいか」を直接検証できる。
