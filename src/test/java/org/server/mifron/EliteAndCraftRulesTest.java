@@ -86,8 +86,11 @@ class EliteAndCraftRulesTest {
    }
 
    @Test
-   void artemisIsARelic() {
-      assertTrue(hasRelic("artemis"));
+   void mythRelicsAreRemoved() {
+      assertFalse(hasRelic("artemis"));
+      assertFalse(hasRelic("decayed_sword"));
+      assertFalse(hasRelic("gaybolg"));
+      assertFalse(hasRelic("noahs_ark"));
    }
 
    private static boolean hasRelic(String id) {

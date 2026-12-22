@@ -58,13 +58,13 @@ public final class TutorialFeature implements Listener {
       "§e[2/7] 討伐: §7北の金ブロックの上のゾンビを3体倒そう。1体30MP。\n"
          + "§7攻撃は左クリック。鉄の剣は配布済み。討伐数はステータス→討伐で確認できる。",
       "§e[3/7] Elite: §7さらに北の金ブロックの上の「✦ ELITE ✦」(紫の名前)を倒そう。\n"
-         + "§7HPは3倍で硬いが、金リンゴ・ダイヤ・エンチャント本・レリックなどを落とす。討伐で100MP。",
-      "§e[4/7] レリック: §7配布された「アルテミス」を右クリックで追尾矢。\n"
-         + "§7レリックは神話に名を残す4種のみ。素材の入手/クラフト時にごく低確率で変化する。売買不可。",
+         + "§7HPは3倍で硬いが、金リンゴ・ダイヤ・エンチャント本などを落とす。討伐で100MP。",
+      "§e[4/7] 特殊クラフト: §7配布された「火炎放射器」を右クリックで火の玉。\n"
+         + "§7フックショットやジェットパックなど現代技術の道具は通常の作業台で作れる。",
       "§e[5/7] クエスト/目標: §7メニュー→クエストでデイリー/ウィークリーを確認。\n"
          + "§7メニュー→目標で「次にやること」をチェック。達成するとMPがもらえる。",
       "§e[6/7] 金床: §7道の先の金床で、配布された「ダメージ増加VI」の本を剣に合成。\n"
-         + "§7金床を開くときはレリックやメニューではなく、剣か本を持とう。\n"
+         + "§7金床を開くときはメニューではなく、剣か本を持とう。\n"
          + "§7結果を左クリックで取ると完了。バニラ上限を超える強化はMPとXPを消費する。",
       "§e[7/7] 卒業: §7キープ手前の金ブロックを踏むか右クリックでSurvivalへ。\n"
          + "§7SurvivalではSHOPが使える。死亡すると所持MPの50%を失う。\n"
@@ -328,17 +328,15 @@ public final class TutorialFeature implements Listener {
          }
          player.sendMessage("§7鉄の剣を渡した。攻撃は左クリック、倒すまで殴ろう。");
       }
-      // Stage 4 hands out the demo relic so nobody can get stuck waiting for a
-      // lucky transform. It is used in the next step (onSpecialUse).
+      // Stage 4 hands out a special-craft tool for the next step
+      // (onSpecialUse fires on right-click with it).
       if (stage == 4) {
-         org.bukkit.inventory.ItemStack relic =
-            this.plugin.relicFeature.createRelicItem(
-               org.server.mifron.RelicFeature.RelicType.ARTEMIS);
-         if (relic != null) {
-            for (ItemStack leftover : player.getInventory().addItem(relic).values()) {
+         org.bukkit.inventory.ItemStack tool = new SpecialCraftKit(this.plugin).create("flamethrower");
+         if (tool != null) {
+            for (ItemStack leftover : player.getInventory().addItem(tool).values()) {
                player.getWorld().dropItemNaturally(player.getLocation(), leftover);
             }
-            player.sendMessage("§7レリック「アルテミス」を受け取った。右クリックで追尾矢を放とう。");
+            player.sendMessage("§7「火炎放射器」を受け取った。右クリックで火の玉を撃とう。");
          }
       }
    }
@@ -365,7 +363,7 @@ public final class TutorialFeature implements Listener {
       if (this.stageOf(player) == 5 && this.inTutorial(player)) this.advance(player);
    }
 
-   /** Stage 4: right-clicking the relic handed out at stage start. */
+   /** Stage 4: right-clicking the tool handed out at stage start. */
    public void onSpecialUse(Player player) {
       if (this.stageOf(player) == 4 && this.inTutorial(player)) this.advance(player);
    }

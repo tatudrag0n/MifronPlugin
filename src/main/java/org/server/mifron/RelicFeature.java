@@ -242,14 +242,14 @@ public class RelicFeature implements Listener {
     }
 
     /** リソースパックにアイコンが収録済みのレリックID。増やすときは一緒にテクスチャも追加する。 */
-    private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of(
-        "decayed_sword", "gaybolg", "artemis", "noahs_ark");
+    private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of();
 
+    // 2026-12-22: 神話名レリック4種（エクスカリバー・ゲイ・ボルグ・
+    // アルテミス・ノアの方舟）は削除。レリックは繁栄の時代の封印された
+    // 遺物として本人が再設計するまで空。既存所持品は
+    // REMOVED_RELIC_MATERIALS で通常アイテムへ変換される。
     public enum RelicType {
-        DECAYED_SWORD("decayed_sword", "§6§lエクスカリバー", Material.NETHERITE_SWORD, MaterialRarity.LEGENDARY, RelicPower.MAJOR, "§7伝説の聖剣。振るえば聖光がアンデッドを浄化する。"),
-        GAYBOLG("gaybolg", "§5§lゲイ・ボルグ", Material.DIAMOND_SPEAR, MaterialRarity.RARE, RelicPower.MAJOR, "§7右クリックで最も近い敵を追尾して突進。攻撃射程50ブロック、距離でダメージ増加。(クールダウン5秒)"),
-        ARTEMIS("artemis", "§a§lアルテミス", Material.BOW, MaterialRarity.EPIC, RelicPower.MAJOR, "§7右クリックで獲物を追う3本の矢を放つ。(クールダウン5秒)"),
-        NOAHS_ARK("noahs_ark", "§3§lノアの方舟", Material.PALE_OAK_BOAT, MaterialRarity.RARE, RelicPower.MEDIUM, "§7空を飛べる高速な船。");
+        ;
 
         public final String id;
         public final String displayName;
@@ -312,14 +312,6 @@ public class RelicFeature implements Listener {
         return item;
     }
 
-    /**
-     * Creates Excalibur. The sword is issued in its finished form from the
-     * start; there is no awakening condition. Existing decayed-sword items
-     * (same relic id) are treated as Excalibur as-is.
-     */
-    public ItemStack createExcalibur() {
-        return this.createRelicItem(RelicType.DECAYED_SWORD);
-    }
 
     /** Every relic uses the same fixed durability pool. */
     static final int RELIC_MAX_DURABILITY = 1000;
@@ -457,17 +449,6 @@ public class RelicFeature implements Listener {
             if (sender != target) sender.sendMessage("§a" + target.getName() + " に全レリックを付与しました。");
             return;
         }
-        if ("excalibur".equals(raw) || "holy_sword".equals(raw)) {
-            ItemStack item = createExcalibur();
-            for (ItemStack leftover : target.getInventory().addItem(item).values()) {
-                target.getWorld().dropItemNaturally(target.getLocation(), leftover);
-            }
-            target.sendMessage("§a聖剣エクスカリバーを入手しました。");
-            if (sender != target) {
-                sender.sendMessage("§a" + target.getName() + " にエクスカリバーを付与しました。");
-            }
-            return;
-        }
         RelicType type = null;
         String wanted = raw;
         boolean known = false;
@@ -497,45 +478,17 @@ public class RelicFeature implements Listener {
         }
     }
 
-    /** Grants the awakened Excalibur directly. Usage: /mf excalibur [player]. */
+    /** /mf excalibur: relics were removed on 2026-12-22. */
     public void handleExcaliburCommand(CommandSender sender, String[] args) {
-        if (sender == null) return;
-        if (!(sender instanceof org.bukkit.command.ConsoleCommandSender)
-            && !sender.isOp() && !sender.hasPermission("mifron.admin")
-            && !sender.hasPermission("mifron.relic.admin")) {
-            sender.sendMessage("§cOP権限が必要です。");
-            return;
-        }
-        Player target;
-        if (args != null && args.length >= 2) {
-            target = Bukkit.getPlayerExact(args[1]);
-            if (target == null) {
-                sender.sendMessage("§cPlayer not found.");
-                return;
-            }
-        } else if (sender instanceof Player player) {
-            target = player;
-        } else {
-            sender.sendMessage("§cPlayer not found.");
-            return;
-        }
-        ItemStack item = createExcalibur();
-        for (ItemStack leftover : target.getInventory().addItem(item).values()) {
-            target.getWorld().dropItemNaturally(target.getLocation(), leftover);
-        }
-        target.sendMessage("§a聖剣エクスカリバーを入手しました。");
-        if (sender != target) {
-            sender.sendMessage("§a" + target.getName() + " にエクスカリバーを付与しました。");
-        }
+        if (sender != null) sender.sendMessage("§7レリックは現在ありません。");
     }
 
-    /** Tab completion for /mf relic <id|all|excalibur> [player]. */
+    /** Tab completion for /mf relic <id|all> [player]. */
     public List<String> tabComplete(String[] args) {
         if (args == null) return List.of();
         if (args.length == 2) {
             List<String> values = new ArrayList<>();
             values.add("all");
-            values.add("excalibur");
             for (RelicType type : RelicType.values()) values.add(type.id);
             String prefix = args[1].toLowerCase(java.util.Locale.ROOT);
             List<String> matched = new ArrayList<>();
@@ -894,7 +847,12 @@ public class RelicFeature implements Listener {
         Map.entry("enchgrind", Material.GRINDSTONE),
         Map.entry("antigravity_mace", Material.MACE),
         Map.entry("chain", Material.IRON_CHAIN),
-        Map.entry("excalibur_replica", Material.GOLDEN_SWORD));
+        Map.entry("excalibur_replica", Material.GOLDEN_SWORD),
+        // 2026-12-22削除の神話名レリック4種
+        Map.entry("decayed_sword", Material.IRON_SWORD),
+        Map.entry("gaybolg", Material.IRON_SPEAR),
+        Map.entry("artemis", Material.BOW),
+        Map.entry("noahs_ark", Material.OAK_BOAT));
 
     /**
      * Converts a pre-reorganization relic item in place: moved tools become

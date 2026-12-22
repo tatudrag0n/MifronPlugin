@@ -50,20 +50,10 @@ class RelicRarityTest {
    }
 
    @Test
-   void initialBalanceMatchesTheIntendedExamples() {
-      // The netherite sword used to be practically impossible (0.001%).
-      assertTrue(RelicFeature.RelicType.DECAYED_SWORD.chance > 0.002,
-         "netherite-sword relic needs a reasonable chance");
-   }
-
-   @Test
-   void onlyMythNamedRelicsRemain() {
-      // 2026-12-20 reorganization: relics are myth-named items only (replica removed 2026-12-21).
-      assertEquals(4, RelicFeature.RelicType.values().length);
-      assertEquals(java.util.Set.of("decayed_sword", "gaybolg", "artemis", "noahs_ark"),
-         Arrays.stream(RelicFeature.RelicType.values())
-            .map(type -> type.id).collect(java.util.stream.Collectors.toSet()));
-      assertTrue(RelicFeature.RelicType.DECAYED_SWORD.displayName.contains("エクスカリバー"));
+   void noRelicsUntilRedesign() {
+      // 2026-12-22: myth-named relics removed; relics return only as sealed
+      // artifacts of the prosperity era, redesigned by the owner.
+      assertEquals(0, RelicFeature.RelicType.values().length);
    }
 
    private static RelicFeature.RelicType find(RelicFeature.MaterialRarity rarity, RelicFeature.RelicPower power) {

@@ -98,7 +98,7 @@ class RelicUpdateRulesTest {
          .anyMatch(type -> type.id.equals("repeating_crossbow")));
       assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("sniper_bow")));
-      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+      assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("artemis")));
          assertFalse(Arrays.stream(RelicFeature.RelicType.values())
             .anyMatch(type -> type.id.equals("sixshot_crossbow")));
@@ -106,6 +106,6 @@ class RelicUpdateRulesTest {
          .anyMatch(type -> type.id.equals("ancient_slash_armor")));
       assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("infinite_blaze")));
-      assertTrue(RelicFeature.RelicType.DECAYED_SWORD.displayName.contains("エクスカリバー"));
+      assertEquals(0, RelicFeature.RelicType.values().length);
    }
 }
