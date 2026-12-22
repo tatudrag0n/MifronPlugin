@@ -1,28 +1,10 @@
 package org.server.mifron;
 
-/**
- * 魂の記録盤（繁栄の時代の遺物）の純粋ロジック。
- *
- * <p>経験値＝魂を構成するエネルギー、レコード＝繁栄の時代の記録媒体、
- * という世界観に基づく。盤は経験値を記録・再生する。
- *
- * <ul>
- *   <li>記録上限はレベル30相当（1395ポイント）。超えた分はプレイヤーに残る。</li>
- *   <li>記録できるのは空の盤のみ（追記禁止＝二重取り防止）。</li>
- *   <li>劣化するのは記録時のみ。再生は無料。10回記録すると、
- *       最後の再生後に盤が砕ける（砕けるのは空のときだけなので経験値は失われない）。</li>
- *   <li>スタック不可（合併による増殖防止）。</li>
- * </ul>
- */
-final class SoulRecordRules {
+/** 経験値の総量・レベル・進捗の換算（バニラ式）。 */
+final class XpMath {
 
-    /** 記録上限（レベル30相当の総経験値）。 */
-    static final int MAX_STORED_XP = 1395;
 
-    /** 記録できる回数。 */
-    static final int MAX_RECORDS = 10;
-
-    private SoulRecordRules() {
+    private XpMath() {
     }
 
     /** レベル L に到達するまでの総経験値（バニラ式）。 */
@@ -77,8 +59,4 @@ final class SoulRecordRules {
         return need <= 0 ? 0f : Math.min(1f, into / (float) need);
     }
 
-    /** 記録する量（上限で頭打ち、負にはならない）。 */
-    static int recordAmount(int playerTotalXp) {
-        return Math.max(0, Math.min(MAX_STORED_XP, playerTotalXp));
-    }
 }
