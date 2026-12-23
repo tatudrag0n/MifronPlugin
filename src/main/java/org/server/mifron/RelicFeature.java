@@ -110,6 +110,9 @@ public class RelicFeature implements Listener {
     private final Map<UUID, Long> maceLaunchUntil = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, Double> maceLastFallSpeed = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, Long> gaybolgCooldown = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> thunderHammerCooldown = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, Long> holySwordCooldown = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, BukkitTask> thunderHammerFlights = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, UUID> gaybolgDashTargets = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, BukkitTask> gaybolgDashTasks = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, Long> excaliburCooldown = new java.util.concurrent.ConcurrentHashMap<>();
@@ -166,6 +169,8 @@ public class RelicFeature implements Listener {
         this.saveBundles();
         if (this.magnetTask != null) { this.magnetTask.cancel(); this.magnetTask = null; }
         if (this.passiveTask != null) { this.passiveTask.cancel(); this.passiveTask = null; }
+        for (BukkitTask task : this.thunderHammerFlights.values()) task.cancel();
+        this.thunderHammerFlights.clear();
         for (BukkitTask task : this.gaybolgDashTasks.values()) task.cancel();
         this.gaybolgDashTasks.clear();
         this.gaybolgDashTargets.clear();
@@ -232,7 +237,9 @@ public class RelicFeature implements Listener {
     public enum RelicPower {
         MINOR(1.0),
         MEDIUM(0.5),
-        MAJOR(0.2);
+        MAJOR(0.2),
+        // 最強格は入手も最も限定する。
+        SUPREME(0.05);
 
         public final double multiplier;
 
@@ -242,14 +249,22 @@ public class RelicFeature implements Listener {
     }
 
     /** リソースパックにアイコンが収録済みのレリックID。増やすときは一緒にテクスチャも追加する。 */
-    private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of();
+    private static final java.util.Set<String> RELIC_ICONS = java.util.Set.of("thunder_hammer", "holy_sword");
 
     // 2026-12-22: 神話名レリック4種（エクスカリバー・ゲイ・ボルグ・
     // アルテミス・ノアの方舟）は削除。レリックは繁栄の時代の封印された
-    // 遺物として本人が再設計するまで空。既存所持品は
-    // REMOVED_RELIC_MATERIALS で通常アイテムへ変換される。
+    // 遺物として再設計する。モチーフは神話の武器でも、名前は遺物としての
+    // 名にし、神話名そのものは使わない（2026-12-23 本人決定）。
     public enum RelicType {
-        ;
+        // 雷霆の槌: 神話の雷の槌に憧れて繁栄の時代に開発された遺物。
+        // メイスが低確率で変化する形で入手する（封印された少数品）。
+        THUNDER_HAMMER("thunder_hammer", "§e雷霆の槌", Material.MACE,
+            MaterialRarity.LEGENDARY, RelicPower.MAJOR,
+            "§7右クリックで投げると雷を落として戻ってくる。"),
+        // 聖剣: 神話の聖剣に憧れて繁栄の時代に開発された遺物。最強の武器。
+        HOLY_SWORD("holy_sword", "§f聖剣", Material.NETHERITE_SWORD,
+            MaterialRarity.LEGENDARY, RelicPower.SUPREME,
+            "§7右クリックで光の斬撃を放つ。");
 
         public final String id;
         public final String displayName;
@@ -1098,6 +1113,25 @@ public class RelicFeature implements Listener {
     static final int SINGLE_BELL_FREEZE_TICKS = 200;
     static final long SINGLE_BELL_COOLDOWN_MILLIS = 10000L;
     static final long GAYBOLG_COOLDOWN_MILLIS = 5000L;
+    // 雷霆の槌: 投擲→着弾落雷→手元へ戻る。強大だが乱用できないよう
+    // クールダウンは長め、射程と範囲も通常武器を置き換えない範囲に抑える。
+    static final long THUNDER_HAMMER_COOLDOWN_MILLIS = 8000L;
+    static final double THUNDER_HAMMER_RANGE = 24.0;
+    static final double THUNDER_HAMMER_SPEED = 1.6;
+    static final double THUNDER_HAMMER_RADIUS = 3.0;
+    static final double THUNDER_HAMMER_DAMAGE = 8.0;
+
+    /** Lightning damage falls off from the impact point to the rim. */
+    // 聖剣: Mifron内最強。近接は下限20、右クリックの光の斬撃は直線16。
+    static final long HOLY_SWORD_COOLDOWN_MILLIS = 6000L;
+    static final double HOLY_SWORD_ATTACK_DAMAGE = 20.0;
+    static final double HOLY_SWORD_SLASH_DAMAGE = 16.0;
+    static final double HOLY_SWORD_SLASH_RANGE = 14.0;
+
+    static double thunderHammerDamage(double distance) {
+        double t = Math.max(0.0, Math.min(1.0, distance / THUNDER_HAMMER_RADIUS));
+        return THUNDER_HAMMER_DAMAGE * (1.0 - 0.5 * t);
+    }
     static final double GAYBOLG_RANGE = 50.0;
     static final double GAYBOLG_DASH_SPEED = 3.1;
     static final int GAYBOLG_DASH_TICKS = 40;
@@ -1328,6 +1362,14 @@ public class RelicFeature implements Listener {
         } else if ("time_clock".equals(id) && rightClick) {
             event.setCancelled(true);
             this.toggleClockSnapshot(player);
+        } else if ("thunder_hammer".equals(id) && rightClick) {
+            event.setCancelled(true);
+            if (!this.rollingCooldown(player, thunderHammerCooldown, THUNDER_HAMMER_COOLDOWN_MILLIS, item)) return;
+            this.throwThunderHammer(player, item);
+        } else if ("holy_sword".equals(id) && rightClick) {
+            event.setCancelled(true);
+            if (!this.rollingCooldown(player, holySwordCooldown, HOLY_SWORD_COOLDOWN_MILLIS, item)) return;
+            this.holySwordSlash(player);
         } else if ("antigravity_mace".equals(id) && rightClick) {
             event.setCancelled(true);
             this.startMaceAscension(player);
@@ -2372,6 +2414,13 @@ public class RelicFeature implements Listener {
             target.getWorld().spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, hit, 2, 0.2, 0.15, 0.2, 0.0);
             target.getWorld().playSound(hit, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.65f, 1.35f);
         }
+        if (this.isRelicItem(hand) && "holy_sword".equals(this.getRelicId(hand))) {
+            event.setDamage(Math.max(event.getDamage(), HOLY_SWORD_ATTACK_DAMAGE));
+            org.bukkit.Location hit = target.getLocation().add(0.0, target.getHeight() / 2.0, 0.0);
+            target.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, hit, 10, 0.28, 0.35, 0.28, 0.02);
+            target.getWorld().spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, hit, 2, 0.2, 0.15, 0.2, 0.0);
+            target.getWorld().playSound(hit, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.7f, 1.4f);
+        }
         if (this.hasHellfire(hand)) {
             event.setDamage(event.getDamage() + 10.0);
             target.setFireTicks(Math.max(target.getFireTicks(), 100));
@@ -2785,6 +2834,120 @@ public class RelicFeature implements Listener {
             if (hit.add(living.getUniqueId())) living.damage(22.0, player);
         }
         player.sendMessage(ChatColor.YELLOW + "雷鳴が落ちた！");
+    }
+
+    /**
+     * 雷霆の槌: 右クリックで投げ、着弾点に雷を落として手元へ戻る。
+     * 実物は手から離さず、飛ぶのは見た目の複製だけ（紛失・複製防止）。
+     * 雷は演出のみで、炎上や地形破壊は起こさない。
+     */
+    private void throwThunderHammer(Player player, ItemStack item) {
+        UUID uuid = player.getUniqueId();
+        if (this.thunderHammerFlights.containsKey(uuid)) return;
+        World world = player.getWorld();
+        Location start = player.getEyeLocation().add(0.0, -0.2, 0.0);
+        Vector dir = player.getEyeLocation().getDirection().normalize();
+        ItemDisplay display = world.spawn(start, ItemDisplay.class, d -> {
+            d.setItemStack(item.clone());
+            d.setBillboard(Display.Billboard.FIXED);
+            d.setInterpolationDuration(1);
+            d.setTeleportDuration(1);
+        });
+        player.getWorld().playSound(player.getLocation(), Sound.ITEM_TRIDENT_THROW, 1.0f, 0.8f);
+        final Location[] pos = {start.clone()};
+        final boolean[] returning = {false};
+        final double[] travelled = {0.0};
+        final float[] spin = {0.0f};
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(this.plugin, () -> {
+            Player owner = Bukkit.getPlayer(uuid);
+            if (owner == null || !owner.isOnline() || owner.getWorld() != world || display.isDead()) {
+                display.remove();
+                BukkitTask t = this.thunderHammerFlights.remove(uuid);
+                if (t != null) t.cancel();
+                return;
+            }
+            spin[0] += 0.9f;
+            display.setTransformation(new Transformation(
+                new Vector3f(0.0f, 0.0f, 0.0f),
+                new Quaternionf().rotateZ(spin[0]),
+                new Vector3f(1.0f, 1.0f, 1.0f),
+                new Quaternionf()));
+            if (!returning[0]) {
+                Vector step = dir.clone().multiply(THUNDER_HAMMER_SPEED);
+                Location next = pos[0].clone().add(step);
+                travelled[0] += THUNDER_HAMMER_SPEED;
+                boolean hitBlock = !next.getBlock().isPassable();
+                LivingEntity hitEntity = null;
+                for (org.bukkit.entity.Entity e : world.getNearbyEntities(next, 0.8, 0.8, 0.8)) {
+                    if (e instanceof LivingEntity living && living != owner && !living.isDead()) {
+                        hitEntity = living;
+                        break;
+                    }
+                }
+                pos[0] = next;
+                display.teleport(next);
+                world.spawnParticle(org.bukkit.Particle.ELECTRIC_SPARK, next, 3, 0.15, 0.15, 0.15, 0.02);
+                if (hitBlock || hitEntity != null || travelled[0] >= THUNDER_HAMMER_RANGE) {
+                    this.thunderHammerStrike(owner, next);
+                    returning[0] = true;
+                }
+            } else {
+                Location hand = owner.getEyeLocation().add(0.0, -0.2, 0.0);
+                Vector toHand = hand.toVector().subtract(pos[0].toVector());
+                if (toHand.length() <= THUNDER_HAMMER_SPEED * 1.2) {
+                    display.remove();
+                    BukkitTask t = this.thunderHammerFlights.remove(uuid);
+                    if (t != null) t.cancel();
+                    owner.getWorld().playSound(owner.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1.0f, 1.1f);
+                    return;
+                }
+                pos[0] = pos[0].clone().add(toHand.normalize().multiply(THUNDER_HAMMER_SPEED * 1.4));
+                display.teleport(pos[0]);
+            }
+        }, 0L, 1L);
+        this.thunderHammerFlights.put(uuid, task);
+    }
+
+    /** 着弾落雷: 演出の雷＋範囲ダメージ（所有者とクリエイティブは除く）。 */
+    private void thunderHammerStrike(Player owner, Location loc) {
+        World world = loc.getWorld();
+        world.strikeLightningEffect(loc);
+        world.playSound(loc, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 2.5f, 1.0f);
+        world.spawnParticle(org.bukkit.Particle.ELECTRIC_SPARK, loc, 40, 0.6, 0.6, 0.6, 0.1);
+        double r = THUNDER_HAMMER_RADIUS;
+        for (org.bukkit.entity.Entity e : world.getNearbyEntities(loc, r, r, r)) {
+            if (!(e instanceof LivingEntity living) || living == owner || living.isDead()) continue;
+            if (living instanceof Player other
+                && (other.getGameMode() == org.bukkit.GameMode.CREATIVE
+                    || other.getGameMode() == org.bukkit.GameMode.SPECTATOR)) continue;
+            double dist = living.getLocation().distance(loc);
+            if (dist > r) continue;
+            living.damage(thunderHammerDamage(dist), owner);
+        }
+    }
+
+    /** 聖剣: 右クリックで前方へ光の斬撃を放つ（直線上の敵に当たる）。 */
+    private void holySwordSlash(Player player) {
+        World world = player.getWorld();
+        Location eye = player.getEyeLocation();
+        Vector dir = eye.getDirection().normalize();
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.0f, 0.9f);
+        java.util.Set<UUID> hit = new java.util.HashSet<>();
+        for (double d = 1.0; d <= HOLY_SWORD_SLASH_RANGE; d += 0.5) {
+            Location point = eye.clone().add(dir.clone().multiply(d));
+            if (!point.getBlock().isPassable()) break;
+            world.spawnParticle(org.bukkit.Particle.END_ROD, point, 2, 0.12, 0.12, 0.12, 0.01);
+            world.spawnParticle(org.bukkit.Particle.SWEEP_ATTACK, point, 1, 0.0, 0.0, 0.0, 0.0);
+            for (org.bukkit.entity.Entity e : world.getNearbyEntities(point, 1.0, 1.0, 1.0)) {
+                if (!(e instanceof LivingEntity living) || living == player || living.isDead()) continue;
+                if (living instanceof Player other
+                    && (other.getGameMode() == org.bukkit.GameMode.CREATIVE
+                        || other.getGameMode() == org.bukkit.GameMode.SPECTATOR)) continue;
+                if (hit.add(living.getUniqueId())) {
+                    living.damage(HOLY_SWORD_SLASH_DAMAGE, player);
+                }
+            }
+        }
     }
 
     /** Ender eye: blink forward up to 20 blocks along the look direction. */

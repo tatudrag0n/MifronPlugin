@@ -106,6 +106,10 @@ class RelicUpdateRulesTest {
          .anyMatch(type -> type.id.equals("ancient_slash_armor")));
       assertFalse(Arrays.stream(RelicFeature.RelicType.values())
          .anyMatch(type -> type.id.equals("infinite_blaze")));
-      assertEquals(0, RelicFeature.RelicType.values().length);
+      assertEquals(2, RelicFeature.RelicType.values().length);
+      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+         .anyMatch(type -> type.id.equals("thunder_hammer")));
+      assertTrue(Arrays.stream(RelicFeature.RelicType.values())
+         .anyMatch(type -> type.id.equals("holy_sword")));
    }
 }
