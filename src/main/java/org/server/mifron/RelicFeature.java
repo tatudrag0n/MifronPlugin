@@ -48,6 +48,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.PrepareGrindstoneEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -75,6 +76,7 @@ public class RelicFeature implements Listener {
     private final Mifron plugin;
     private final NamespacedKey keyRelic;
     private final NamespacedKey specialCraftKey;
+    private final NamespacedKey specialCraftItemKey;
     private final NamespacedKey relicGrindstoneKey;
     private final NamespacedKey seaswimSpeedKey;
     /**
@@ -140,6 +142,7 @@ public class RelicFeature implements Listener {
         this.plugin = plugin;
         this.keyRelic = new NamespacedKey(plugin, "relic_id");
         this.specialCraftKey = new NamespacedKey(plugin, "special_craft");
+        this.specialCraftItemKey = new NamespacedKey(plugin, "special_craft_item");
         this.relicGrindstoneKey = new NamespacedKey(plugin, "relic_grindstone");
         this.seaswimSpeedKey = new NamespacedKey(plugin, "seaswim_speed");
         this.hellfireKey = new NamespacedKey(plugin, "hellfire");
@@ -897,9 +900,12 @@ public class RelicFeature implements Listener {
             List<ItemStack> contents = this.bundleContents.remove(this.bundleIdForItem(item));
             if (contents != null) {
                 for (ItemStack stored : contents) {
-                    for (ItemStack leftover : player.getInventory().addItem(stored).values()) {
-                        player.getWorld().dropItemNaturally(player.getLocation(), leftover);
-                    }
+                    // 中身に削除済みアイテムが混ざっていても、そのまま
+                    // プレイヤーの手に渡らないよう変換してから返す。
+                    LegacyItemSweep.Result converted =
+                        LegacyItemSweep.convertNested(player, stored, this::convertLegacyItem);
+                    LegacyItemSweep.giveOrDrop(player, List.of(stored));
+                    LegacyItemSweep.giveOrDrop(player, converted.surplus());
                 }
                 this.saveBundles();
             }
@@ -909,6 +915,72 @@ public class RelicFeature implements Listener {
         item.setAmount(amount);
         item.setItemMeta(new ItemStack(base).getItemMeta());
         return true;
+    }
+
+    /**
+     * 1スタック分のレリック変換（{@link LegacyItemSweep} 用）。
+     * 狙撃弓・連射式弩弓は旧レリック形式でも残りうるが
+     * REMOVED_RELIC_MATERIALS に無く効果ハンドラだけ生きているため、
+     * 特殊クラフト側と同じ素材返却（その場置換＋余剰）で閉じる。
+     * 現行レリックは耐久の正規化だけ行う。
+     */
+    private LegacyItemSweep.Result convertRelicItem(Player player, ItemStack item) {
+        if (isRelicItem(item)) {
+            String id = item.getItemMeta().getPersistentDataContainer()
+                .get(keyRelic, PersistentDataType.STRING);
+            String resolved = id == null ? null : LEGACY_RELIC_IDS.getOrDefault(id, id);
+            List<ItemStack> refund = SpecialCraftToolFeature.refundStacks(
+                resolved, item.getAmount());
+            if (!refund.isEmpty()) {
+                return LegacyItemSweep.Result.changed(
+                    LegacyItemSweep.applyPrimary(item, refund));
+            }
+            if (this.convertLegacyRelic(player, item)) {
+                return LegacyItemSweep.Result.changed(List.of());
+            }
+            if (this.normalizeRelicDurability(item)) {
+                return LegacyItemSweep.Result.changed(List.of());
+            }
+        }
+        return LegacyItemSweep.Result.UNCHANGED;
+    }
+
+    /**
+     * レリック変換に特殊クラフトの素材返却も合わせた複合変換。
+     * 無限バンドルの中身返却のように単独ハンドラで完結する経路でも
+     * 削除済みアイテムを未変換のまま渡さないために使う。
+     * 通常の保管庫走査では SpecialCraftToolFeature 側も同じ変換をするため、
+     * どちらが先に走っても結果は同じで二重変換にはならない。
+     */
+    private LegacyItemSweep.Result convertLegacyItem(Player player, ItemStack item) {
+        LegacyItemSweep.Result relic = this.convertRelicItem(player, item);
+        if (relic.changed() || !item.hasItemMeta()) return relic;
+        org.bukkit.persistence.PersistentDataContainer pdc =
+            item.getItemMeta().getPersistentDataContainer();
+        List<ItemStack> refund = SpecialCraftToolFeature.refundStacks(
+            pdc.get(specialCraftKey, PersistentDataType.STRING), item.getAmount());
+        if (refund.isEmpty()) {
+            refund = SpecialCraftToolFeature.refundStacks(
+                pdc.get(specialCraftItemKey, PersistentDataType.STRING), item.getAmount());
+        }
+        if (refund.isEmpty()) return LegacyItemSweep.Result.UNCHANGED;
+        return LegacyItemSweep.Result.changed(LegacyItemSweep.applyPrimary(item, refund));
+    }
+
+    /**
+     * チェスト・樽・シュルカーボックス等を開いたら中身を変換する。
+     * ログイン・拾得・右クリックだけでは保管庫から取り出して
+     * そのまま攻撃・射撃する経路が残るため（2026-12-25監査）。
+     * バンドル中身の返却先は開いたプレイヤー（convertLegacyRelic 内）。
+     */
+    @EventHandler
+    public void onInventoryOpen(InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) return;
+        Inventory top = event.getInventory();
+        if (!LegacyItemSweep.isConvertibleTop(top)) return;
+        LegacyItemSweep.SweepResult result = LegacyItemSweep.sweepInventory(
+            player, top, this::convertLegacyItem, LegacyItemSweep.isStorage(top));
+        LegacyItemSweep.dropAll(player, result.surplus());
     }
 
     /** True when an item carries the custom Endless (無尽) enchantment. */
@@ -1011,10 +1083,12 @@ public class RelicFeature implements Listener {
     public void onPickup(EntityPickupItemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         ItemStack picked = event.getItem().getItemStack();
-        boolean changed = this.convertLegacyRelic(player, picked);
-        changed |= this.isRelicItem(picked) && this.normalizeRelicDurability(picked);
-        changed |= this.normalizeStoredRelics(picked);
-        if (changed) event.getItem().setItemStack(picked);
+        LegacyItemSweep.Result result =
+            LegacyItemSweep.convertNested(player, picked, this::convertLegacyItem);
+        if (result.changed()) {
+            event.getItem().setItemStack(picked);
+            LegacyItemSweep.giveOrDrop(player, result.surplus());
+        }
         tryTransform(picked, player);
     }
 
@@ -1248,9 +1322,13 @@ public class RelicFeature implements Listener {
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
         if (item == null) return;
-        if (isRelicItem(item) && this.convertLegacyRelic(player, item)) {
-            player.getInventory().setItemInMainHand(item);
-            if (!isRelicItem(item) && getRelicId(item) == null) return;
+        if (isRelicItem(item)) {
+            LegacyItemSweep.Result converted = this.convertRelicItem(player, item);
+            if (converted.changed()) {
+                player.getInventory().setItemInMainHand(item);
+                LegacyItemSweep.giveOrDrop(player, converted.surplus());
+                if (!isRelicItem(item) && getRelicId(item) == null) return;
+            }
         }
         if (getRelicId(item) == null) return;
 
@@ -4388,55 +4466,14 @@ public class RelicFeature implements Listener {
     }
 
     private void normalizeInventoryRelics(Player player) {
-        boolean changed = false;
-        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
-            ItemStack item = player.getInventory().getItem(slot);
-            if (item == null) continue;
-            boolean itemChanged = this.convertLegacyRelic(player, item);
-            itemChanged |= this.isRelicItem(item) && this.normalizeRelicDurability(item);
-            itemChanged |= this.normalizeStoredRelics(item);
-            if (itemChanged) {
-                player.getInventory().setItem(slot, item);
-                changed = true;
-            }
-        }
-        org.bukkit.inventory.Inventory enderChest = player.getEnderChest();
-        for (int slot = 0; slot < enderChest.getSize(); slot++) {
-            ItemStack item = enderChest.getItem(slot);
-            if (item == null) continue;
-            boolean itemChanged = this.convertLegacyRelic(player, item);
-            itemChanged |= this.isRelicItem(item) && this.normalizeRelicDurability(item);
-            itemChanged |= this.normalizeStoredRelics(item);
-            if (itemChanged) {
-                enderChest.setItem(slot, item);
-                changed = true;
-            }
-        }
-        if (changed) player.updateInventory();
-    }
-
-    /** Cleans old invalid relic stacks stored inside vanilla bundles. */
-    private boolean normalizeStoredRelics(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return false;
-        ItemMeta meta = item.getItemMeta();
-        if (!(meta instanceof org.bukkit.inventory.meta.BundleMeta bundle)) return false;
-        List<ItemStack> contents = new ArrayList<>(bundle.getItems());
-        boolean changed = false;
-        for (int i = 0; i < contents.size(); i++) {
-            ItemStack child = contents.get(i);
-            if (child == null) continue;
-            boolean childChanged = this.isRelicItem(child) && this.normalizeRelicDurability(child);
-            childChanged |= this.normalizeStoredRelics(child);
-            if (childChanged) {
-                contents.set(i, child);
-                changed = true;
-            }
-        }
-        if (changed) {
-            bundle.setItems(contents);
-            item.setItemMeta(bundle);
-        }
-        return changed;
+        // バンドル／シュルカーボックスの中身も含めて変換する。
+        LegacyItemSweep.SweepResult main = LegacyItemSweep.sweepInventory(
+            player, player.getInventory(), this::convertLegacyItem, false);
+        LegacyItemSweep.SweepResult ender = LegacyItemSweep.sweepInventory(
+            player, player.getEnderChest(), this::convertLegacyItem, true);
+        LegacyItemSweep.giveOrDrop(player, main.surplus());
+        LegacyItemSweep.giveOrDrop(player, ender.surplus());
+        if (main.changed() || ender.changed()) player.updateInventory();
     }
 
     @EventHandler
