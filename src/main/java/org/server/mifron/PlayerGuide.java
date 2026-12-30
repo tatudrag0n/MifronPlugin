@@ -18,7 +18,7 @@ final class PlayerGuide {
    }
 
    static final NamespacedKey GUIDE_KEY = new NamespacedKey("mifron", "guide_book");
-   static final String CURRENT_VERSION = "v3";
+   static final String CURRENT_VERSION = "v4";
    static final String TITLE = "Mifron はじめの一歩";
 
    private static final String[] PAGES = {
@@ -53,8 +53,16 @@ final class PlayerGuide {
          + "採用するかは運営が審査します。気軽にアイデアを送ってください。",
       "§1提案に投票する\n\n"
          + "§0/mf vote で提案一覧を開き、賛成投票できます。\n"
-         + "もう一度クリックすると取り消せます。\n\n"
+         + "もう一度クリックすると取り消せます。\n"
+         + "投票が集まった提案から運営が採用を決めます。\n\n"
          + "§8メニューの「投票」は外部の投票サイトで、提案投票とは別です。",
+      "§1独自エンチャントと高度クラフト\n\n"
+         + "§0/mf enchant list で独自エンチャント一覧。\n"
+         + "本をメインハンド、付けたい物をオフハンドに\n"
+         + "持って右クリックで付与できます。\n\n"
+         + "エンチャントの提案は\n"
+         + "§9/mf enchant propose <名前> <効果> <対象> <最大Lv> <説明>§0\n"
+         + "高度クラフトは通常の作業台で作れます。",
       "§1ログボ・投票・紹介\n\n"
          + "§0参加するだけで連続ログインボーナス。\n"
          + "メニュー→ログボで連続日数と次の節目を確認できます。\n"

@@ -36,7 +36,7 @@ public class Mifron extends MifronPart18x2 implements Listener, TabExecutor {
       if (args.length == 1 && this.isMifronRootCommand(command)) {
           List<String> all = new ArrayList<>(List.of(
              "list", "text", "structure", "build", "main", "proposal", "vote", "gamerules",
-             "info", "reload", "kit", "balance", "pay", "merchant",
+             "info", "reload", "kit", "balance", "pay", "merchant", "enchant",
              "quest", "mp", "regen", "chunk", "chunkprotect", "protect", "menu", "status", "tutorial", "guide", "shelfshop", "shopwand",
              "jumppadwand", "jumpblock", "makeelite", "sethub", "warning", "refer", "event", "relic",
              "excalibur", "specialcraft", "sc"
@@ -73,6 +73,7 @@ public class Mifron extends MifronPart18x2 implements Listener, TabExecutor {
           return matched;
        }
        if (args.length == 2 && this.isMifronRootCommand(command) && "quest".equalsIgnoreCase(args[0])) return List.of("progress", "propose", "cancel");
+       if (args.length == 2 && this.isMifronRootCommand(command) && "enchant".equalsIgnoreCase(args[0])) return List.of("list", "propose", "give", "reload");
        if (args.length == 2 && this.isMifronRootCommand(command) && "tutorial".equalsIgnoreCase(args[0])) return List.of("restart", "skip");
        return Collections.emptyList();
    }

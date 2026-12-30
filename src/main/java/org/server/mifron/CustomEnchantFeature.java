@@ -1,0 +1,444 @@
+package org.server.mifron;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.block.Block;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerExpChangeEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
+
+/**
+ * 独自エンチャントの付与と効果。
+ *
+ * <p>定義は custom-enchants.yml（データフォルダ優先、無ければ同梱リソース）。
+ * 初期10種は仮定義で正史ではない。本の入手経路（クラフト材料・クエスト報酬）
+ * は定義の obtain にメモしてあるだけで、配布の自動化は本判定後に接続する。
+ * それまでは管理者コマンド {@code /mf enchant give <id> [level]} で本を出し、
+ * 本をメインハンド、対象アイテムをオフハンドに持って右クリックで付与する。
+ */
+final class CustomEnchantFeature implements Listener {
+
+    private final Mifron plugin;
+    private final CustomEnchantCatalog catalog = new CustomEnchantCatalog();
+    private final NamespacedKey enchantsKey;
+    private final NamespacedKey bookKey;
+    private final Random random = new Random();
+
+    CustomEnchantFeature(Mifron plugin) {
+        this.plugin = plugin;
+        this.enchantsKey = new NamespacedKey(plugin, "custom_enchants");
+        this.bookKey = new NamespacedKey(plugin, "custom_enchant_book");
+    }
+
+    void load() {
+        File file = new File(this.plugin.getDataFolder(), "custom-enchants.yml");
+        YamlConfiguration config;
+        if (file.exists()) {
+            config = YamlConfiguration.loadConfiguration(file);
+        } else {
+            config = new YamlConfiguration();
+            try (InputStream stream = this.plugin.getResource("custom-enchants.yml")) {
+                if (stream != null) {
+                    config.load(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                }
+            } catch (Exception e) {
+                this.plugin.getLogger().warning("custom-enchants.yml を読めませんでした: " + e.getMessage());
+            }
+        }
+        this.catalog.load(config);
+        this.plugin.getLogger().info("Loaded " + this.catalog.size() + " custom enchant definitions.");
+    }
+
+    CustomEnchantCatalog catalog() {
+        return this.catalog;
+    }
+
+    void start() {
+        // 装備・所持に依存する継続効果（採掘速度・移動速度・水中呼吸・鉱脈感知）。
+        Bukkit.getScheduler().runTaskTimer(this.plugin, this::tickPassiveEffects, 20L, 20L);
+    }
+
+    // ------------------------------------------------------------------
+    // コマンド: /mf enchant list | give <id> [level] | reload
+    // ------------------------------------------------------------------
+
+    boolean handleCommand(CommandSender sender, String[] args) {
+        String sub = args.length >= 2 ? args[1].toLowerCase(java.util.Locale.ROOT) : "list";
+        switch (sub) {
+            case "list" -> {
+                sender.sendMessage(ChatColor.GOLD + "独自エンチャント一覧（仮定義含む）:");
+                for (CustomEnchantCatalog.Def def : this.catalog.all()) {
+                    sender.sendMessage(ChatColor.YELLOW + def.id() + ChatColor.GRAY + " - " + def.name()
+                        + " Lv" + def.maxLevel() + " / " + def.description()
+                        + (def.provisional() ? "（仮）" : ""));
+                }
+                return true;
+            }
+            case "reload" -> {
+                if (!sender.hasPermission("mifron.admin") && !sender.isOp()) {
+                    sender.sendMessage(ChatColor.RED + "権限がありません。");
+                    return true;
+                }
+                this.load();
+                sender.sendMessage(ChatColor.GREEN + "独自エンチャント定義を再読み込みしました: " + this.catalog.size() + "種");
+                return true;
+            }
+            case "give" -> {
+                if (!sender.hasPermission("mifron.admin") && !sender.isOp()) {
+                    sender.sendMessage(ChatColor.RED + "権限がありません。");
+                    return true;
+                }
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Player only.");
+                    return true;
+                }
+                if (args.length < 3) {
+                    sender.sendMessage(ChatColor.YELLOW + "/mf enchant give <id> [level]");
+                    return true;
+                }
+                CustomEnchantCatalog.Def def = this.catalog.byId(args[2]);
+                if (def == null) {
+                    sender.sendMessage(ChatColor.RED + "未知のエンチャントID: " + args[2]);
+                    return true;
+                }
+                int level = 1;
+                if (args.length >= 4) {
+                    try {
+                        level = Integer.parseInt(args[3]);
+                    } catch (NumberFormatException ignored) {
+                        sender.sendMessage(ChatColor.RED + "level は数字で指定してください。");
+                        return true;
+                    }
+                }
+                ItemStack book = this.createBook(def, level);
+                player.getInventory().addItem(book).values()
+                    .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+                sender.sendMessage(ChatColor.GREEN + "エンチャント本を渡しました: " + def.name());
+                return true;
+            }
+            case "propose" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Player only.");
+                    return true;
+                }
+                if (args.length < 7) {
+                    sender.sendMessage(ChatColor.YELLOW
+                        + "/mf enchant propose <名前> <効果種別> <対象> <最大Lv> <説明>");
+                    sender.sendMessage(ChatColor.GRAY
+                        + "効果種別: mining_speed/ore_highlight/smelt_drops/durability_save/"
+                        + "move_speed/lifesteal/shockwave/water_breathing/fall_reduce/xp_boost");
+                    sender.sendMessage(ChatColor.GRAY
+                        + "対象: pickaxe/sword/axe/mace/helmet/boots/armor/tool/weapon/all");
+                    return true;
+                }
+                int maxLevel;
+                try {
+                    maxLevel = Integer.parseInt(args[5]);
+                } catch (NumberFormatException ignored) {
+                    sender.sendMessage(ChatColor.RED + "最大Lvは数字で指定してください。");
+                    return true;
+                }
+                String description = String.join(" ",
+                    java.util.Arrays.copyOfRange(args, 6, args.length));
+                String id = this.plugin.proposalManager.submitEnchant(
+                    player, args[2], description, args[4], args[3], maxLevel);
+                sender.sendMessage(ChatColor.GREEN + "エンチャント提案を送りました: " + id);
+                sender.sendMessage(ChatColor.GRAY + "/mf vote で投票が集まると採用審査に入ります。");
+                return true;
+            }
+            default -> {
+                sender.sendMessage(ChatColor.YELLOW + "/mf enchant list|propose|give <id> [level]|reload");
+                return true;
+            }
+        }
+    }
+
+    ItemStack createBook(CustomEnchantCatalog.Def def, int level) {
+        int clamped = Math.max(1, Math.min(def.maxLevel(), level));
+        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
+        ItemMeta meta = book.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(ChatColor.LIGHT_PURPLE + def.name() + " " + clamped);
+            List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.GRAY + def.description());
+            lore.add(ChatColor.DARK_GRAY + "対象をオフハンドに持って右クリックで付与");
+            if (def.provisional()) {
+                lore.add(ChatColor.DARK_GRAY + "仮定義（本判定待ち）");
+            }
+            meta.setLore(lore);
+            meta.getPersistentDataContainer().set(this.bookKey, PersistentDataType.STRING,
+                def.id() + ":" + clamped);
+            book.setItemMeta(meta);
+        }
+        return book;
+    }
+
+    // ------------------------------------------------------------------
+    // 付与
+    // ------------------------------------------------------------------
+
+    @EventHandler
+    public void onUseBook(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        Player player = event.getPlayer();
+        ItemStack book = player.getInventory().getItemInMainHand();
+        Map<String, Integer> bookEnchant = this.bookEnchant(book);
+        if (bookEnchant.isEmpty()) {
+            return;
+        }
+        ItemStack target = player.getInventory().getItemInOffHand();
+        if (target == null || target.getType().isAir()) {
+            player.sendMessage(ChatColor.YELLOW + "付けたいアイテムをオフハンドに持ってください。");
+            return;
+        }
+        Map.Entry<String, Integer> entry = bookEnchant.entrySet().iterator().next();
+        CustomEnchantCatalog.Def def = this.catalog.byId(entry.getKey());
+        if (def == null) {
+            player.sendMessage(ChatColor.RED + "この本のエンチャント定義が見つかりません。");
+            return;
+        }
+        if (!CustomEnchantCatalog.canApply(def, target.getType())) {
+            player.sendMessage(ChatColor.RED + def.name() + " はこのアイテムには付けられません。");
+            return;
+        }
+        Map<String, Integer> current = this.enchantsOf(target);
+        int existing = current.getOrDefault(def.id(), 0);
+        int next = Math.min(def.maxLevel(), Math.max(existing, entry.getValue()));
+        if (next <= existing) {
+            player.sendMessage(ChatColor.YELLOW + "すでに同じか高いレベルが付いています。");
+            return;
+        }
+        current.put(def.id(), next);
+        this.writeEnchants(target, current);
+        player.getInventory().setItemInOffHand(target);
+        if (book.getAmount() <= 1) {
+            player.getInventory().setItemInMainHand(null);
+        } else {
+            book.setAmount(book.getAmount() - 1);
+        }
+        event.setCancelled(true);
+        player.sendMessage(ChatColor.GREEN + def.name() + " " + next + " を付与しました。");
+    }
+
+    private Map<String, Integer> bookEnchant(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) {
+            return Map.of();
+        }
+        String raw = item.getItemMeta().getPersistentDataContainer()
+            .get(this.bookKey, PersistentDataType.STRING);
+        return CustomEnchantCatalog.decode(raw);
+    }
+
+    Map<String, Integer> enchantsOf(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) {
+            return new java.util.LinkedHashMap<>();
+        }
+        String raw = item.getItemMeta().getPersistentDataContainer()
+            .get(this.enchantsKey, PersistentDataType.STRING);
+        return CustomEnchantCatalog.decode(raw);
+    }
+
+    private void writeEnchants(ItemStack item, Map<String, Integer> levels) {
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+        meta.getPersistentDataContainer().set(this.enchantsKey, PersistentDataType.STRING,
+            CustomEnchantCatalog.encode(levels));
+        List<String> lore = new ArrayList<>();
+        if (meta.hasLore() && meta.getLore() != null) {
+            for (String line : meta.getLore()) {
+                if (!line.startsWith(ChatColor.LIGHT_PURPLE + "✦")) {
+                    lore.add(line);
+                }
+            }
+        }
+        for (Map.Entry<String, Integer> entry : levels.entrySet()) {
+            CustomEnchantCatalog.Def def = this.catalog.byId(entry.getKey());
+            String label = def == null ? entry.getKey() : def.name();
+            lore.add(ChatColor.LIGHT_PURPLE + "✦" + label + " " + entry.getValue());
+        }
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+    }
+
+    /** アイテム群から指定効果種別の合計レベル×効果量を返す。 */
+    private double effectPower(ItemStack item, String effectType) {
+        double total = 0;
+        for (Map.Entry<String, Integer> entry : this.enchantsOf(item).entrySet()) {
+            CustomEnchantCatalog.Def def = this.catalog.byId(entry.getKey());
+            if (def != null && effectType.equals(def.effectType())) {
+                total += def.perLevel() * entry.getValue();
+            }
+        }
+        return total;
+    }
+
+    private double wornEffectPower(Player player, String effectType) {
+        double total = 0;
+        for (ItemStack armor : player.getInventory().getArmorContents()) {
+            total += this.effectPower(armor, effectType);
+        }
+        return total;
+    }
+
+    // ------------------------------------------------------------------
+    // 効果
+    // ------------------------------------------------------------------
+
+    private void tickPassiveEffects() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            ItemStack held = player.getInventory().getItemInMainHand();
+            double mining = this.effectPower(held, "mining_speed");
+            if (mining > 0) {
+                int amplifier = Math.max(0, (int) Math.round(mining) - 1);
+                player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 40, amplifier, true, false));
+            }
+            double move = this.wornEffectPower(player, "move_speed");
+            if (move > 0) {
+                int amplifier = Math.max(0, (int) Math.round(move) - 1);
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 40, amplifier, true, false));
+            }
+            ItemStack helmet = player.getInventory().getHelmet();
+            double breath = this.effectPower(helmet, "water_breathing");
+            if (breath > 0 && player.isInWater()) {
+                player.addPotionEffect(new PotionEffect(PotionEffectType.WATER_BREATHING, 40, 0, true, false));
+            }
+            double sense = this.effectPower(held, "ore_highlight");
+            if (sense > 0) {
+                this.highlightNearestOre(player, (int) Math.round(sense));
+            }
+        }
+    }
+
+    private void highlightNearestOre(Player player, int radius) {
+        Location origin = player.getLocation();
+        Block nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        int clamped = Math.max(2, Math.min(16, radius));
+        for (int x = -clamped; x <= clamped; x++) {
+            for (int y = -clamped; y <= clamped; y++) {
+                for (int z = -clamped; z <= clamped; z++) {
+                    Block block = origin.clone().add(x, y, z).getBlock();
+                    if (!block.getType().name().endsWith("_ORE")) {
+                        continue;
+                    }
+                    double distance = block.getLocation().distanceSquared(origin);
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearest = block;
+                    }
+                }
+            }
+        }
+        if (nearest != null) {
+            player.spawnParticle(Particle.END_ROD,
+                nearest.getLocation().add(0.5, 0.5, 0.5), 4, 0.3, 0.3, 0.3, 0.0);
+        }
+    }
+
+    @EventHandler
+    public void onItemDamage(PlayerItemDamageEvent event) {
+        double save = this.effectPower(event.getItem(), "durability_save");
+        if (save > 0 && this.random.nextDouble() < Math.min(0.9, save)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onFall(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL) {
+            return;
+        }
+        if (!(event.getEntity() instanceof Player player)) {
+            return;
+        }
+        double reduce = this.effectPower(player.getInventory().getBoots(), "fall_reduce");
+        if (reduce > 0) {
+            event.setDamage(event.getDamage() * Math.max(0.0, 1.0 - Math.min(0.9, reduce)));
+        }
+    }
+
+    @EventHandler
+    public void onHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) {
+            return;
+        }
+        ItemStack held = player.getInventory().getItemInMainHand();
+        double lifesteal = this.effectPower(held, "lifesteal");
+        if (lifesteal > 0) {
+            double heal = event.getFinalDamage() * Math.min(0.5, lifesteal);
+            player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + heal));
+        }
+        double shock = this.effectPower(held, "shockwave");
+        if (shock > 0 && event.getEntity() instanceof LivingEntity target) {
+            Vector push = target.getLocation().toVector()
+                .subtract(player.getLocation().toVector()).normalize().multiply(shock);
+            push.setY(0.35);
+            target.setVelocity(target.getVelocity().add(push));
+        }
+    }
+
+    @EventHandler
+    public void onExp(PlayerExpChangeEvent event) {
+        Player player = event.getPlayer();
+        double boost = this.effectPower(player.getInventory().getItemInMainHand(), "xp_boost")
+            + this.wornEffectPower(player, "xp_boost");
+        if (boost > 0 && event.getAmount() > 0) {
+            event.setAmount((int) Math.round(event.getAmount() * (1.0 + boost)));
+        }
+    }
+
+    @EventHandler
+    public void onMine(BlockBreakEvent event) {
+        Player player = event.getPlayer();
+        double chance = this.effectPower(player.getInventory().getItemInMainHand(), "smelt_drops");
+        if (chance <= 0 || this.random.nextDouble() >= Math.min(0.9, chance)) {
+            return;
+        }
+        Material smelted = switch (event.getBlock().getType()) {
+            case IRON_ORE, DEEPSLATE_IRON_ORE -> Material.IRON_INGOT;
+            case GOLD_ORE, DEEPSLATE_GOLD_ORE, NETHER_GOLD_ORE -> Material.GOLD_INGOT;
+            case COPPER_ORE, DEEPSLATE_COPPER_ORE -> Material.COPPER_INGOT;
+            default -> null;
+        };
+        if (smelted != null) {
+            event.getBlock().getWorld().dropItemNaturally(
+                event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(smelted));
+        }
+    }
+}

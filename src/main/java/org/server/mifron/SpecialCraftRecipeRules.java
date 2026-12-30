@@ -1,14 +1,17 @@
 package org.server.mifron;
 
-import java.util.HashMap;
-import java.util.Map;
-import org.bukkit.Material;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /**
- * 特殊クラフトのレシピ照合ロジック（純粋関数のみ）。
+ * 高度クラフトのレシピ照合ロジック（純粋関数のみ）。
  *
- * <p>Bukkit のイベントや ItemStack に依存しないので、ユニットテストで
- * 「材料の並びが正しいか」を直接検証できる。
+ * <p>材料はトークン文字列で表す。バニラ素材は Material 名小文字
+ * （例: iron_ingot）、独自素材は custom:&lt;id&gt;（例: custom:tin_ingot）。
+ * グリッドの各マスは、そのアイテムが満たせるトークンの集合を持つ
+ * （独自素材アイテムはバニラ素材トークンと custom トークンの両方を
+ * 満たし得るため）。Bukkit のイベントに依存しないので単体テストできる。
  */
 final class SpecialCraftRecipeRules {
 
@@ -16,53 +19,64 @@ final class SpecialCraftRecipeRules {
     }
 
     /** 3x3 グリッドを、空の行・列を削った最小の形に正規化したもの。 */
-    record Shape(int rows, int cols, Material[] cells) {
+    record Shape(int rows, int cols, List<Set<String>> cells) {
         boolean isEmpty() {
             return this.rows == 0 || this.cols == 0;
         }
     }
 
-    /**
-     * 3x3 グリッド（null = 空きスロット）を最小の形へ正規化する。
-     * レシピがテーブルのどこに置かれても一致させられるようにするため。
-     */
-    static Shape shape(Material[] grid) {
-        if (grid == null || grid.length != 9) {
-            return new Shape(0, 0, new Material[0]);
+    static Shape shape(List<Set<String>> grid) {
+        if (grid == null || grid.size() != 9) {
+            return new Shape(0, 0, List.of());
         }
         int minRow = 3;
         int maxRow = -1;
         int minCol = 3;
         int maxCol = -1;
         for (int i = 0; i < 9; i++) {
-            if (grid[i] == null) {
+            if (grid.get(i) == null || grid.get(i).isEmpty()) {
                 continue;
             }
             int row = i / 3;
             int col = i % 3;
-            if (row < minRow) minRow = row;
-            if (row > maxRow) maxRow = row;
-            if (col < minCol) minCol = col;
-            if (col > maxCol) maxCol = col;
+            minRow = Math.min(minRow, row);
+            maxRow = Math.max(maxRow, row);
+            minCol = Math.min(minCol, col);
+            maxCol = Math.max(maxCol, col);
         }
         if (maxRow < 0) {
-            return new Shape(0, 0, new Material[0]);
+            return new Shape(0, 0, List.of());
         }
         int rows = maxRow - minRow + 1;
         int cols = maxCol - minCol + 1;
-        Material[] cells = new Material[rows * cols];
+        List<Set<String>> cells = new ArrayList<>();
+        for (int i = 0; i < rows * cols; i++) {
+            cells.add(null);
+        }
         for (int i = 0; i < 9; i++) {
-            if (grid[i] == null) {
+            Set<String> cell = grid.get(i);
+            if (cell == null || cell.isEmpty()) {
                 continue;
             }
             int row = i / 3;
             int col = i % 3;
-            cells[(row - minRow) * cols + (col - minCol)] = grid[i];
+            cells.set((row - minRow) * cols + (col - minCol), cell);
         }
         return new Shape(rows, cols, cells);
     }
 
-    /** 形（サイズと各マス）が完全一致するか。null は「空きであること」を要求する。 */
+    /** レシピ側パターン（トークン配列）を最小の形へ正規化する。 */
+    static Shape patternShape(String[] pattern) {
+        if (pattern == null || pattern.length != 9) {
+            return new Shape(0, 0, List.of());
+        }
+        List<Set<String>> grid = new ArrayList<>(9);
+        for (String token : pattern) {
+            grid.add(token == null ? null : Set.of(token));
+        }
+        return shape(grid);
+    }
+
     static boolean matchesShaped(Shape pattern, Shape grid) {
         if (pattern == null || grid == null) {
             return false;
@@ -70,47 +84,65 @@ final class SpecialCraftRecipeRules {
         if (pattern.rows() != grid.rows() || pattern.cols() != grid.cols()) {
             return false;
         }
-        for (int i = 0; i < pattern.cells().length; i++) {
-            if (pattern.cells()[i] != grid.cells()[i]) {
+        for (int i = 0; i < pattern.cells().size(); i++) {
+            Set<String> want = pattern.cells().get(i);
+            Set<String> have = grid.cells().get(i);
+            if (want == null) {
+                if (have != null) {
+                    return false;
+                }
+            } else if (have == null || !have.containsAll(want)) {
                 return false;
             }
         }
         return true;
     }
 
-    /** 不定形レシピ: 空きを除いた材料の多重集合が完全一致するか。 */
-    static boolean matchesShapeless(Material[] ingredients, Material[] grid) {
-        if (ingredients == null || grid == null || grid.length != 9) {
+    /** 不定形: 材料トークンとグリッドのマスを1対1で割り当てられるか。 */
+    static boolean matchesShapeless(String[] ingredients, List<Set<String>> grid) {
+        if (ingredients == null || grid == null || grid.size() != 9) {
             return false;
         }
-        Map<Material, Integer> want = new HashMap<>();
-        for (Material material : ingredients) {
-            if (material != null) {
-                want.merge(material, 1, Integer::sum);
+        List<Set<String>> cells = new ArrayList<>();
+        for (Set<String> cell : grid) {
+            if (cell != null && !cell.isEmpty()) {
+                cells.add(cell);
             }
         }
-        Map<Material, Integer> have = new HashMap<>();
-        for (Material material : grid) {
-            if (material != null) {
-                have.merge(material, 1, Integer::sum);
-            }
+        if (cells.size() != ingredients.length) {
+            return false;
         }
-        return want.equals(have);
+        return assign(ingredients, 0, cells, new boolean[cells.size()]);
     }
 
-    /** カタログのレシピ定義とグリッドが一致するか。 */
-    static boolean matches(SpecialCraftCatalog.Recipe recipe, Material[] grid) {
+    private static boolean assign(String[] ingredients, int index,
+        List<Set<String>> cells, boolean[] used) {
+        if (index >= ingredients.length) {
+            return true;
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            if (!used[i] && cells.get(i).contains(ingredients[index])) {
+                used[i] = true;
+                if (assign(ingredients, index + 1, cells, used)) {
+                    return true;
+                }
+                used[i] = false;
+            }
+        }
+        return false;
+    }
+
+    static boolean matches(SpecialCraftCatalog.Recipe recipe, List<Set<String>> grid) {
         if (recipe == null) {
             return false;
         }
         if (recipe.shapeless()) {
             return matchesShapeless(recipe.ingredients(), grid);
         }
-        return matchesShaped(shape(recipe.pattern()), shape(grid));
+        return matchesShaped(patternShape(recipe.pattern()), shape(grid));
     }
 
-    /** グリッドから一致するレシピを探し、その完成品IDを返す（無ければ null）。 */
-    static String findMatch(java.util.List<SpecialCraftCatalog.Def> defs, Material[] grid) {
+    static String findMatch(List<SpecialCraftCatalog.Def> defs, List<Set<String>> grid) {
         if (defs == null || grid == null) {
             return null;
         }

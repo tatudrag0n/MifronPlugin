@@ -131,6 +131,12 @@ abstract class MifronPart1x1 extends MifronPart1 {
       this.mifron().runStartupStep("sync shelf shop displays", this.mifron()::syncShelfShopDisplays);
       this.mifron().runStartupStep("load structures", this.structureManager::load);
       this.mifron().runStartupStep("load proposals", this.proposalManager::load);
+      this.mifron().runStartupStep("load custom enchants", this.customEnchantFeature::load);
+      this.mifron().runStartupStep("load special crafts", () -> SpecialCraftCatalog.load(this));
+      this.mifron().runStartupStep("register custom enchant events", () -> {
+         Bukkit.getPluginManager().registerEvents(this.customEnchantFeature, this);
+         this.customEnchantFeature.start();
+      });
       this.mifron().runStartupStep("load text displays", this.textDisplayFeature::load);
       this.mifron().runStartupStep("load main world ownership", this.mainWorldFeature::load);
       this.mifron().runStartupStep("load shop stock", this.shopStockService::load);

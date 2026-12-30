@@ -42,6 +42,7 @@ abstract class MifronPart17 extends MifronPart16 {
          case "pay" -> this.mifron().handlePayCommand((Player) sender, args);
          case "merchant" -> this.mifron().handleMerchantCommand((Player) sender, args);
          case "quest" -> this.mifron().handleQuestCommand(sender, args);
+         case "enchant" -> this.customEnchantFeature.handleCommand(sender, args);
          case "mp", "em", "emerald" -> { if (this.denyUnlessAdmin(sender)) return true; this.mifron().handleEmeraldCommand(sender, args); }
          case "regen" -> { if (this.denyUnlessAdmin(sender)) return true; this.mifron().handleRegenCommand(sender, args); }
          case "chunk" -> { if (this.mifron().hasPermission(sender, "mifron.command.chunk")) this.mifron().handleChunkCommand((Player) sender); }
@@ -127,7 +128,7 @@ abstract class MifronPart17 extends MifronPart16 {
    }
 
     private void sendMifronHelp(CommandSender sender) {
-      sender.sendMessage(ChatColor.YELLOW + "/mf menu|balance|pay|quest|status|tutorial|guide|relics|protect|vote|refer");
+      sender.sendMessage(ChatColor.YELLOW + "/mf menu|balance|pay|quest|enchant|status|tutorial|guide|relics|protect|vote|refer");
       sender.sendMessage(ChatColor.GRAY + "管理: /mf list|merchant|proposal|relic <id|all|excalibur>|specialcraft <id|all>|regen|event|warning|text|structure|kit|elite spawn <mob>|...");
     }
 

@@ -81,6 +81,8 @@ abstract class MifronPart17x1 extends MifronPart17 {
       this.applyMainWorldBorder();
       this.economyPriceTable.load();
       this.questService.load();
+      this.customEnchantFeature.load();
+      SpecialCraftCatalog.load(this);
       this.siteQuestService.invalidate();
       this.siteQuestService.refreshIfStale();
       this.loadShopPrices();

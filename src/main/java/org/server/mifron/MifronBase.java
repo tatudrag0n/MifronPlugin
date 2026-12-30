@@ -127,6 +127,7 @@ abstract class MifronBase extends JavaPlugin implements Listener, TabExecutor {
    protected final BuildWorldManager buildWorldManager = new BuildWorldManager((Mifron) this);
    protected final StructureManager structureManager = new StructureManager((Mifron) this);
    protected final ProposalManager proposalManager = new ProposalManager((Mifron) this);
+   protected final CustomEnchantFeature customEnchantFeature = new CustomEnchantFeature((Mifron) this);
    protected final QuestProposalFeature questProposalFeature = new QuestProposalFeature((Mifron) this, this.proposalManager);
    protected final QuestProgressListener questProgressListener = new QuestProgressListener((Mifron) this, this.questService);
    protected final ProtectedInteractionListener protectedInteractionListener = new ProtectedInteractionListener((Mifron) this, this.protectionService);

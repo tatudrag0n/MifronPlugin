@@ -1,41 +1,54 @@
 package org.server.mifron;
 
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
 
 /**
- * 特殊クラフトのカタログ。
+ * 高度クラフト（特殊クラフト）のカタログ（YAML駆動）。
  *
- * <p>2026-12-20のレリック再編で移行した現代技術ツール4種を定義する。
- * 狙撃弓・連射式弩弓・投網は2026-12-21に、高度な作業台と鋼鉄かまどは
- * 2026-12-22に削除した。どれも通常の作業台で作れる。
+ * <p>定義は special-crafts.yml に追記するだけで増やせる。既存4件
+ * （フックショット・ジェットパック・スケートブーツ・火炎放射器）は
+ * 現行品を設定駆動へ移行したもので、新規6件は2026-12-30時点の仮定義
+ * （provisional: true、正史ではない）。用途なし鉱石4種（錫・亜鉛・鉛・
+ * 白金）を材料トークン custom:<id> として接続する。
  */
 final class SpecialCraftCatalog {
 
-    /** 1レシピ。shapeless のときは ingredients の多重集合だけを見る。 */
-    record Recipe(boolean shapeless, Material[] pattern, Material[] ingredients) {
+    /** 1レシピ。材料はトークン文字列（バニラはMaterial名小文字、独自素材はcustom:<id>）。 */
+    record Recipe(boolean shapeless, String[] pattern, String[] ingredients) {
     }
 
     /** 1つの特殊クラフト定義。 */
     record Def(String id, Material material, int amount, String displayName, List<String> lore,
-        Recipe recipe) {
+        Recipe recipe, String itemModel, boolean provisional) {
     }
 
-    private static final List<Def> ALL = build();
+    private static List<Def> all = List.of();
+    private static Map<String, List<String>> customAliases = Map.of();
 
     private SpecialCraftCatalog() {
     }
 
     static List<Def> all() {
-        return ALL;
+        return all;
     }
 
     static Def byId(String id) {
         if (id == null) {
             return null;
         }
-        for (Def def : ALL) {
+        for (Def def : all) {
             if (def.id().equals(id)) {
                 return def;
             }
@@ -43,70 +56,112 @@ final class SpecialCraftCatalog {
         return null;
     }
 
-    // ------------------------------------------------------------------
-    // レシピ定義ヘルパ
-    // ------------------------------------------------------------------
+    /** custom:<id> トークンの別名（表示名照合用）。 */
+    static List<String> aliasesOf(String customId) {
+        return customAliases.getOrDefault(customId, List.of());
+    }
 
-    private static Recipe shaped(String[] rows, Map<Character, Material> keys) {
-        Material[] cells = new Material[9];
-        for (int row = 0; row < rows.length && row < 3; row++) {
-            String line = rows[row];
+    static String itemModel(String id) {
+        Def def = byId(id);
+        return def == null ? null : def.itemModel();
+    }
+
+    /** データフォルダの special-crafts.yml を優先し、無ければ同梱リソースを読む。 */
+    static void load(JavaPlugin plugin) {
+        File file = new File(plugin.getDataFolder(), "special-crafts.yml");
+        YamlConfiguration config;
+        if (file.exists()) {
+            config = YamlConfiguration.loadConfiguration(file);
+        } else {
+            config = new YamlConfiguration();
+            try (InputStream stream = plugin.getResource("special-crafts.yml")) {
+                if (stream != null) {
+                    config.load(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("special-crafts.yml を読めませんでした: " + e.getMessage());
+            }
+        }
+        loadFrom(config);
+        plugin.getLogger().info("Loaded " + all.size() + " special craft definitions.");
+    }
+
+    static void loadFrom(YamlConfiguration config) {
+        List<Def> loaded = new ArrayList<>();
+        Map<String, List<String>> aliases = new LinkedHashMap<>();
+        if (config != null) {
+            ConfigurationSection aliasSection = config.getConfigurationSection("custom-material-aliases");
+            if (aliasSection != null) {
+                for (String id : aliasSection.getKeys(false)) {
+                    aliases.put(id, aliasSection.getStringList(id));
+                }
+            }
+            ConfigurationSection section = config.getConfigurationSection("crafts");
+            if (section != null) {
+                for (String id : section.getKeys(false)) {
+                    ConfigurationSection entry = section.getConfigurationSection(id);
+                    if (entry == null) {
+                        continue;
+                    }
+                    Material material = Material.matchMaterial(entry.getString("material", ""));
+                    if (material == null) {
+                        continue;
+                    }
+                    Recipe recipe = parseRecipe(entry.getConfigurationSection("recipe"));
+                    if (recipe == null) {
+                        continue;
+                    }
+                    loaded.add(new Def(
+                        id,
+                        material,
+                        Math.max(1, entry.getInt("amount", 1)),
+                        entry.getString("name", id),
+                        entry.getStringList("lore"),
+                        recipe,
+                        entry.getString("item-model", null),
+                        entry.getBoolean("provisional", false)));
+                }
+            }
+        }
+        all = List.copyOf(loaded);
+        customAliases = Map.copyOf(aliases);
+    }
+
+    private static Recipe parseRecipe(ConfigurationSection recipe) {
+        if (recipe == null) {
+            return null;
+        }
+        if (recipe.getBoolean("shapeless", false)) {
+            List<String> ingredients = recipe.getStringList("ingredients");
+            if (ingredients.isEmpty()) {
+                return null;
+            }
+            return new Recipe(true, null,
+                ingredients.stream().map(SpecialCraftCatalog::normalizeToken).toArray(String[]::new));
+        }
+        List<String> shape = recipe.getStringList("shape");
+        ConfigurationSection keys = recipe.getConfigurationSection("keys");
+        if (shape.isEmpty() || keys == null) {
+            return null;
+        }
+        String[] cells = new String[9];
+        for (int row = 0; row < shape.size() && row < 3; row++) {
+            String line = shape.get(row);
             for (int col = 0; col < line.length() && col < 3; col++) {
                 char symbol = line.charAt(col);
                 if (symbol == ' ') {
                     continue;
                 }
-                cells[row * 3 + col] = keys.get(symbol);
+                String token = keys.getString(String.valueOf(symbol));
+                if (token != null) {
+                    cells[row * 3 + col] = normalizeToken(token);
+                }
             }
         }
         return new Recipe(false, cells, null);
     }
 
-    private static Recipe shapeless(Material... ingredients) {
-        return new Recipe(true, null, ingredients);
-    }
-
-    /** 現代技術ツール4種。 */
-    private static List<Def> build() {
-        return List.of(
-            // 2026-12-20 レリック再編で移行した現代技術ツール4種。
-            // 効果は RelicFeature の既存ハンドラを special_craft PDC で再利用する。
-            new Def("hookshot", Material.FISHING_ROD, 1, "§6§lフックショット",
-                List.of("§7鉄の爪とワイヤーを仕込んだ釣竿。",
-                    "§7ウキを引っ掛けた所へ急接近する。"),
-                shaped(new String[] {"II", "IF"},
-                    Map.of('I', Material.IRON_INGOT, 'F', Material.FISHING_ROD))),
-            new Def("jetpack", Material.CHAINMAIL_CHESTPLATE, 1, "§3§lジェットパック",
-                List.of("§7ブレイズパウダーを燃料に飛ぶ背負い式噴射器。",
-                    "§7スペース長押しで上昇＆前進。燃料消費1/0.8秒。",
-                    "§7後退(S)キーでふわっと着地。"),
-                shaped(new String[] {"BCB", "B B"},
-                    Map.of('B', Material.BLAZE_POWDER, 'C', Material.CHAINMAIL_CHESTPLATE))),
-            new Def("skates", Material.IRON_BOOTS, 1, "§7§lスケートブーツ",
-                List.of("§7青氷の刃を付けた鉄ブーツ。",
-                    "§7足元が青氷のように滑る。スニークでブレーキ。"),
-                shaped(new String[] {"I I", "B B"},
-                    Map.of('I', Material.IRON_INGOT, 'B', Material.BLUE_ICE))),
-            new Def("flamethrower", Material.FIRE_CHARGE, 1, "§4§l火炎放射器",
-                List.of("§7発射装置とブレイズパウダーで作った放射器。",
-                    "§7火の玉を撃ち出す。(クールダウン3秒)"),
-                shaped(new String[] {"DBD", " B "},
-                    Map.of('D', Material.DISPENSER, 'B', Material.BLAZE_POWDER)))
-        );
-    }
-
-    /**
-     * リソースパックのアイテムモデルキー（無ければ null）。
-     * 全種が専用テクスチャを持つ（2026-12-21 閉ループ2周目で未整備分を追加）。
-     */
-    static String itemModel(String id) {
-        // 移行ツールは旧レリックのアイコンをそのまま使う。
-        if ("hookshot".equals(id) || "jetpack".equals(id) || "skates".equals(id)) {
-            return "relic/" + id;
-        }
-        if ("flamethrower".equals(id)) {
-            return "relic/fireball";
-        }
-        return null;
+    static String normalizeToken(String token) {
+        return token == null ? null : token.trim().toLowerCase(Locale.ROOT);
     }
 }

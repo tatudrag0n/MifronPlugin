@@ -172,6 +172,13 @@ final class ProposalManager {
       }
 
       String id = args[2];
+      int threshold = this.voteThreshold();
+      int votes = this.voteCount(id);
+      if (votes < threshold) {
+         sender.sendMessage(ChatColor.RED + "投票数が承認条件に足りません: " + votes + " / " + threshold
+            + "票。投票を待つか、forceapprove で強制承認してください。");
+         return true;
+      }
       if (!this.applyProposal(sender, id, section)) {
          return true;
       }
@@ -237,6 +244,8 @@ final class ProposalManager {
       String type = section.getString("type", "").toLowerCase(Locale.ROOT).replace("-", "_");
 
       return switch (type) {
+         case "enchant", "enchantment", "custom_enchant", "custom_enchantment" ->
+            this.applyEnchant(sender, proposalId, section);
          case "title" -> this.applyTitle(sender, proposalId, section);
          case "custom_item", "customitem", "item" -> this.applyCustomItem(sender, proposalId, section);
          case "shop_item", "shopitem" -> {
@@ -306,6 +315,78 @@ final class ProposalManager {
       }
    }
 
+
+   /** 通常承認に必要な投票数。config proposals.vote-threshold（既定3）。0以下で無効。 */
+   int voteThreshold() {
+      return Math.max(0, this.plugin.getConfig().getInt("proposals.vote-threshold", 3));
+   }
+
+   /** エンチャント提案を pending へ登録し、提案IDを返す。 */
+   String submitEnchant(org.bukkit.entity.Player player, String name, String description,
+       String targets, String effectType, int maxLevel) {
+      this.ensureLoaded();
+      String id = this.safeId("e_" + player.getName() + "_" + Long.toString(System.currentTimeMillis(), 36));
+      String path = "proposals.pending." + id;
+      this.data.set(path + ".type", "enchant");
+      this.data.set(path + ".name", name);
+      this.data.set(path + ".description", description);
+      this.data.set(path + ".targets", targets);
+      this.data.set(path + ".effect-type", effectType);
+      this.data.set(path + ".max-level", Math.max(1, Math.min(10, maxLevel)));
+      this.data.set(path + ".source", player.getUniqueId().toString());
+      this.data.set(path + ".author", player.getName());
+      this.data.set(path + ".submitted-at", System.currentTimeMillis());
+      this.save();
+      return id;
+   }
+
+   private boolean applyEnchant(CommandSender sender, String proposalId, ConfigurationSection section) {
+      String enchantId = this.safeId(section.getString("id", proposalId));
+      String name = section.getString("name", enchantId);
+      String effectType = section.getString("effect-type", section.getString("effect.type", ""));
+      if (effectType == null || effectType.isBlank()) {
+         sender.sendMessage(ChatColor.RED + "enchant proposal に effect-type がありません。");
+         return false;
+      }
+      java.io.File enchantFile = new java.io.File(this.plugin.getDataFolder(), "custom-enchants.yml");
+      YamlConfiguration enchants;
+      if (enchantFile.exists()) {
+         enchants = YamlConfiguration.loadConfiguration(enchantFile);
+      } else {
+         enchants = new YamlConfiguration();
+         try (java.io.InputStream stream = this.plugin.getResource("custom-enchants.yml")) {
+            if (stream != null) {
+               enchants.load(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+            }
+         } catch (Exception e) {
+            sender.sendMessage(ChatColor.RED + "custom-enchants.yml を読めませんでした。");
+            return false;
+         }
+      }
+      String path = "enchants." + enchantId;
+      enchants.set(path + ".name", name);
+      enchants.set(path + ".description", section.getString("description", ""));
+      enchants.set(path + ".max-level", Math.max(1, Math.min(10, section.getInt("max-level", 1))));
+      String targets = section.getString("targets", "all");
+      enchants.set(path + ".targets",
+         java.util.Arrays.stream(targets.split("[,\\s]+")).filter(t -> !t.isBlank()).toList());
+      enchants.set(path + ".effect.type", effectType);
+      enchants.set(path + ".effect.per-level", section.getDouble("per-level", 1.0));
+      enchants.set(path + ".obtain", section.getString("obtain", "proposal"));
+      enchants.set(path + ".provisional", false);
+      try {
+         if (enchantFile.getParentFile() != null) {
+            enchantFile.getParentFile().mkdirs();
+         }
+         enchants.save(enchantFile);
+      } catch (IOException e) {
+         sender.sendMessage(ChatColor.RED + "custom-enchants.yml を保存できませんでした。");
+         return false;
+      }
+      this.plugin.customEnchantFeature.load();
+      sender.sendMessage(ChatColor.GREEN + "独自エンチャントを追加しました: " + enchantId);
+      return true;
+   }
 
    String submitQuest(org.bukkit.entity.Player player, QuestProposalFeature.Draft draft) {
       this.ensureLoaded();

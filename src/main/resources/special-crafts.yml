@@ -1,0 +1,159 @@
+# 高度クラフト（特殊クラフト）定義
+#
+# 【仮定義を含む】既存4件（hookshot/jetpack/skates/flamethrower）は現行品を
+# 設定駆動へ移行したもの。新規6件は2026-12-30時点の仮定義であり正史ではない。
+# 本人の判定で差し替える前提。新しいレシピは crafts: の下に追記するだけで
+# 増やせる（コード変更不要）。
+#
+# 項目:
+#   name: 表示名（色コード可）
+#   material: 完成品の Material 名
+#   amount: 完成個数
+#   lore: 説明文リスト
+#   item-model: リソースパックのアイテムモデルキー（任意）
+#   recipe.shapeless: true なら不定形（ingredients の多重集合で照合）
+#   recipe.shape: 形ありレシピの行（最大3x3、空白は空き）
+#   recipe.keys: shape の文字 -> 材料トークン
+#   recipe.ingredients: 不定形レシピの材料トークン一覧
+#
+# 材料トークン:
+#   バニラ素材は Material 名を小文字で（例: iron_ingot）
+#   独自素材は custom:<id>（例: custom:tin_ingot）。照合はアイテムの
+#   PersistentDataContainer の文字列値、表示名、aliases のいずれかに
+#   id または別名が含まれるかで行う。MifronNexus 側の識別仕様が確定したら
+#   aliases を実物に合わせて調整する。
+#   aliases: custom トークンの別名リスト（表示名照合用）
+
+crafts:
+  hookshot:
+    name: "§6§lフックショット"
+    material: FISHING_ROD
+    amount: 1
+    lore:
+      - "§7鉄の爪とワイヤーを仕込んだ釣竿。"
+      - "§7ウキを引っ掛けた所へ急接近する。"
+    item-model: "relic/hookshot"
+    recipe:
+      shape: ["II", "IF"]
+      keys:
+        I: iron_ingot
+        F: fishing_rod
+  jetpack:
+    name: "§3§lジェットパック"
+    material: CHAINMAIL_CHESTPLATE
+    amount: 1
+    lore:
+      - "§7ブレイズパウダーを燃料に飛ぶ背負い式噴射器。"
+      - "§7スペース長押しで上昇＆前進。燃料消費1/0.8秒。"
+      - "§7後退(S)キーでふわっと着地。"
+    item-model: "relic/jetpack"
+    recipe:
+      shape: ["BCB", "B B"]
+      keys:
+        B: blaze_powder
+        C: chainmail_chestplate
+  skates:
+    name: "§7§lスケートブーツ"
+    material: IRON_BOOTS
+    amount: 1
+    lore:
+      - "§7青氷の刃を付けた鉄ブーツ。"
+      - "§7足元が青氷のように滑る。スニークでブレーキ。"
+    item-model: "relic/skates"
+    recipe:
+      shape: ["I I", "B B"]
+      keys:
+        I: iron_ingot
+        B: blue_ice
+  flamethrower:
+    name: "§4§l火炎放射器"
+    material: FIRE_CHARGE
+    amount: 1
+    lore:
+      - "§7発射装置とブレイズパウダーで作った放射器。"
+      - "§7火の玉を撃ち出す。(クールダウン3秒)"
+    item-model: "relic/fireball"
+    recipe:
+      shape: ["DBD", " B "]
+      keys:
+        D: dispenser
+        B: blaze_powder
+
+  # ---- 以下6件は仮定義（本判定待ち）。用途なし鉱石4種を材料に接続する。 ----
+  bronze_workbench_kit:
+    name: "§6青銅の作業台強化具（仮）"
+    material: SMITHING_TABLE
+    amount: 1
+    lore:
+      - "§7錫と銅の合金で補強した作業道具。"
+      - "§8仮定義: 用途は本判定待ち"
+    provisional: true
+    recipe:
+      shapeless: true
+      ingredients: [custom:tin_ingot, copper_ingot, crafting_table]
+  zinc_plating_kit:
+    name: "§f亜鉛メッキ防具キット（仮）"
+    material: IRON_NUGGET
+    amount: 1
+    lore:
+      - "§7防具の表面を亜鉛で守る修理キット。"
+      - "§8仮定義: 用途は本判定待ち"
+    provisional: true
+    recipe:
+      shapeless: true
+      ingredients: [custom:zinc_ingot, iron_ingot]
+  lead_weight_boots:
+    name: "§8鉛の重りブーツ（仮）"
+    material: LEATHER_BOOTS
+    amount: 1
+    lore:
+      - "§7鉛の重りで水中へ沈み、吹き飛ばされにくい。"
+      - "§8仮定義: 効果は本判定待ち"
+    provisional: true
+    recipe:
+      shape: ["L L", "B B"]
+      keys:
+        L: custom:lead_ingot
+        B: leather_boots
+  platinum_catalyst:
+    name: "§f白金の触媒（仮）"
+    material: NETHER_STAR
+    amount: 1
+    lore:
+      - "§7エンチャント本づくりの触媒になる白金の塊。"
+      - "§8仮定義: 用途は本判定待ち"
+    provisional: true
+    recipe:
+      shapeless: true
+      ingredients: [custom:platinum_ingot, gold_ingot, book]
+  bronze_ingot:
+    name: "§6青銅インゴット（仮）"
+    material: COPPER_INGOT
+    amount: 2
+    lore:
+      - "§7錫と銅の合金。中間素材。"
+      - "§8仮定義: 用途は本判定待ち"
+    provisional: true
+    recipe:
+      shapeless: true
+      ingredients: [custom:tin_ingot, copper_ingot, copper_ingot]
+  brass_ingot:
+    name: "§e真鍮インゴット（仮）"
+    material: GOLD_NUGGET
+    amount: 2
+    lore:
+      - "§7亜鉛と銅の合金。中間素材。"
+      - "§8仮定義: 用途は本判定待ち"
+    provisional: true
+    recipe:
+      shapeless: true
+      ingredients: [custom:zinc_ingot, copper_ingot, copper_ingot]
+
+# 独自素材トークンの別名（表示名照合用）。Nexus側の実表示名に合わせて調整する。
+custom-material-aliases:
+  tin_ingot: ["錫", "tin"]
+  zinc_ingot: ["亜鉛", "zinc"]
+  lead_ingot: ["鉛", "lead"]
+  platinum_ingot: ["白金", "platinum"]
+  aluminium_ingot: ["アルミニウム", "アルミ", "aluminium", "aluminum"]
+  rocksalt: ["岩塩", "rocksalt"]

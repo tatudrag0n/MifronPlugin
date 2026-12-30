@@ -1,0 +1,122 @@
+# 独自エンチャント定義
+#
+# 【仮定義】2026-12-30 時点の初期10種はすべて仮定義であり、正史ではない。
+# 本人の判定で名前・効果・入手経路を差し替える前提。差し替えはこのファイルの
+# 編集だけで済む（コード変更不要）。新しいエンチャントは enchants: の下に
+# 追記するだけで増やせる。効果種別（effect.type）は既存の実装済み種別から選ぶ:
+#   mining_speed / ore_highlight / smelt_drops / durability_save /
+#   move_speed / lifesteal / shockwave / water_breathing / fall_reduce / xp_boost
+# 新しい効果種別が要る場合のみコード追加が必要。
+#
+# 項目:
+#   name: 表示名（仮）
+#   description: 説明文
+#   max-level: 最大レベル
+#   targets: 付けられるアイテム種別（pickaxe/sword/axe/mace/helmet/boots/
+#            armor/tool/weapon/all、または Material 名そのもの）
+#   effect.type: 効果種別
+#   effect.per-level: レベルごとの効果量（意味は種別による）
+#   obtain: 入手経路メモ（book-craft 材料 / quest / command）
+#   provisional: true の間は仮定義（本判定待ち）
+
+enchants:
+  mining_boost:
+    name: "採掘加速"
+    description: "採掘速度が上がる"
+    max-level: 3
+    targets: [pickaxe]
+    effect:
+      type: mining_speed
+      per-level: 1
+    obtain: "book-craft: custom:tin_ingot"
+    provisional: true
+  ore_sense:
+    name: "鉱脈感知"
+    description: "近くの鉱石が光って見える"
+    max-level: 2
+    targets: [pickaxe]
+    effect:
+      type: ore_highlight
+      per-level: 8
+    obtain: "quest"
+    provisional: true
+  smelt_efficiency:
+    name: "精錬効率"
+    description: "採掘時に精錬済み素材が追加で出ることがある"
+    max-level: 3
+    targets: [pickaxe]
+    effect:
+      type: smelt_drops
+      per-level: 0.15
+    obtain: "book-craft: custom:zinc_ingot"
+    provisional: true
+  durability_reinforce:
+    name: "耐久補強"
+    description: "耐久の消費が軽減される"
+    max-level: 3
+    targets: [armor, tool]
+    effect:
+      type: durability_save
+      per-level: 0.2
+    obtain: "book-craft: custom:lead_ingot"
+    provisional: true
+  lightweight:
+    name: "軽量化"
+    description: "装備中の移動速度が少し上がる"
+    max-level: 2
+    targets: [armor]
+    effect:
+      type: move_speed
+      per-level: 1
+    obtain: "book-craft: custom:aluminium_ingot"
+    provisional: true
+  lifesteal:
+    name: "吸血"
+    description: "与えたダメージの一部を回復する"
+    max-level: 2
+    targets: [sword, axe]
+    effect:
+      type: lifesteal
+      per-level: 0.05
+    obtain: "quest"
+    provisional: true
+  shockwave:
+    name: "衝撃波"
+    description: "命中時に周囲を吹き飛ばす"
+    max-level: 2
+    targets: [mace, axe]
+    effect:
+      type: shockwave
+      per-level: 0.6
+    obtain: "book-craft: custom:platinum_ingot"
+    provisional: true
+  deep_breath:
+    name: "水中呼吸延長"
+    description: "水中で長く呼吸できる"
+    max-level: 2
+    targets: [helmet]
+    effect:
+      type: water_breathing
+      per-level: 1
+    obtain: "book-craft: custom:rocksalt"
+    provisional: true
+  fall_cushion:
+    name: "落下緩和"
+    description: "落下ダメージが軽減される"
+    max-level: 3
+    targets: [boots]
+    effect:
+      type: fall_reduce
+      per-level: 0.25
+    obtain: "book-craft: custom:tin_ingot + feather"
+    provisional: true
+  xp_amplify:
+    name: "経験増幅"
+    description: "得られる経験値が増える"
+    max-level: 3
+    targets: [weapon, tool]
+    effect:
+      type: xp_boost
+      per-level: 0.2
+    obtain: "quest"
+    provisional: true

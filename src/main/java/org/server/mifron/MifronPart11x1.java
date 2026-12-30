@@ -192,6 +192,7 @@ abstract class MifronPart11x1 extends MifronPart11 {
          case "feature" -> "\u00a7b\u6a5f\u80fd\u63d0\u6848";
          case "title" -> "\u00a7d\u79f0\u53f7\u63d0\u6848";
          case "custom_item" -> "\u00a76\u30a2\u30a4\u30c6\u30e0\u63d0\u6848";
+         case "enchant", "enchantment", "custom_enchant" -> "\u00a7d\u30a8\u30f3\u30c1\u30e3\u30f3\u30c8\u63d0\u6848";
          default -> "\u00a77\u305d\u306e\u4ed6";
       };
    }

@@ -72,6 +72,11 @@ events:
 # quest proposals may add entries here.
 titles: {}
 
+# 提案の通常承認に必要な投票数。0以下で投票条件なし。
+# forceapprove は投票数を問わず強制承認する（記録付き）。
+proposals:
+  vote-threshold: 3
+
 hub-protection-radius-chunks: 4
 survival-safety:
   disable-tnt: true
