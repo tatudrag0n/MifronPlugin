@@ -24,7 +24,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerExpChangeEvent;
@@ -54,6 +53,7 @@ final class CustomEnchantFeature implements Listener {
     private final NamespacedKey enchantsKey;
     private final NamespacedKey bookKey;
     private final Random random = new Random();
+    private final java.util.Set<Location> lavaWalkerBlocks = new java.util.HashSet<>();
 
     CustomEnchantFeature(Mifron plugin) {
         this.plugin = plugin;
@@ -85,8 +85,8 @@ final class CustomEnchantFeature implements Listener {
     }
 
     void start() {
-        // 装備・所持に依存する継続効果（採掘速度・移動速度・水中呼吸・鉱脈探知）。
-        Bukkit.getScheduler().runTaskTimer(this.plugin, this::tickPassiveEffects, 20L, 20L);
+        // 装備・所持に依存する継続効果（効果種別ごとの処理）。
+        Bukkit.getScheduler().runTaskTimer(this.plugin, this::tickPassiveEffects, 4L, 4L);
     }
 
     // ------------------------------------------------------------------
@@ -157,7 +157,7 @@ final class CustomEnchantFeature implements Listener {
                         + "/mf enchant propose <名前> <効果種別> <対象> <最大Lv> <説明>");
                     sender.sendMessage(ChatColor.GRAY
                         + "効果種別: mining_speed/ore_highlight/smelt_drops/durability_save/"
-                        + "move_speed/lifesteal/shockwave/water_breathing/fall_reduce/xp_boost/immortal_material");
+                        + "move_speed/lifesteal/shockwave/water_breathing/fall_reduce/xp_boost/immortal_material/lava_walker/jump_boost");
                     sender.sendMessage(ChatColor.GRAY
                         + "対象: pickaxe/sword/axe/mace/helmet/boots/armor/tool/weapon/all");
                     return true;
@@ -355,6 +355,51 @@ final class CustomEnchantFeature implements Listener {
             if (sense > 0) {
                 this.highlightNearestOre(player, (int) Math.round(sense));
             }
+            ItemStack boots = player.getInventory().getBoots();
+            double jump = this.effectPower(boots, "jump_boost");
+            if (jump > 0) {
+                int amplifier = Math.max(0, (int) Math.round(jump) - 1);
+                player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 40, amplifier, true, false));
+            }
+            double lava = this.effectPower(boots, "lava_walker");
+            if (lava > 0) {
+                this.walkOnLava(player, Math.max(1, (int) Math.round(lava)));
+            }
+        }
+    }
+
+    /**
+     * 溶岩渡り: 足元とその1つ下の溶岩を一時的に黒曜石へ変えて歩けるようにする。
+     * 変えたブロックは約5秒後に溶岩へ戻す（その間に壊された・置き換わった場合は戻さない）。
+     * 溶岩に触れて燃えた分は消火する。落下で溶岩へ突っ込んだ場合は変換が間に合わず
+     * ダメージを受けることがある。
+     */
+    private void walkOnLava(Player player, int radius) {
+        if (player.getFireTicks() > 0) {
+            player.setFireTicks(0);
+        }
+        Location feet = player.getLocation();
+        for (int dy = 0; dy >= -1; dy--) {
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    Block block = feet.clone().add(x, dy, z).getBlock();
+                    if (block.getType() != Material.LAVA) {
+                        continue;
+                    }
+                    Location location = block.getLocation();
+                    if (!this.lavaWalkerBlocks.add(location)) {
+                        continue;
+                    }
+                    block.setType(Material.OBSIDIAN, false);
+                    Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+                        this.lavaWalkerBlocks.remove(location);
+                        Block current = location.getBlock();
+                        if (current.getType() == Material.OBSIDIAN) {
+                            current.setType(Material.LAVA, false);
+                        }
+                    }, 100L);
+                }
+            }
         }
     }
 
@@ -472,22 +517,30 @@ final class CustomEnchantFeature implements Listener {
         }
     }
 
-    @EventHandler
-    public void onMine(BlockBreakEvent event) {
-        Player player = event.getPlayer();
-        double chance = this.effectPower(player.getInventory().getItemInMainHand(), "smelt_drops");
-        if (chance <= 0 || this.random.nextDouble() >= Math.min(0.9, chance)) {
-            return;
-        }
-        Material smelted = switch (event.getBlock().getType()) {
-            case IRON_ORE, DEEPSLATE_IRON_ORE -> Material.IRON_INGOT;
-            case GOLD_ORE, DEEPSLATE_GOLD_ORE, NETHER_GOLD_ORE -> Material.GOLD_INGOT;
-            case COPPER_ORE, DEEPSLATE_COPPER_ORE -> Material.COPPER_INGOT;
+    /** 精錬で変換されるドロップの対応（純粋関数、テスト用）。対象外は null。 */
+    static Material smeltedForm(Material drop) {
+        return switch (drop) {
+            case RAW_IRON -> Material.IRON_INGOT;
+            case RAW_GOLD -> Material.GOLD_INGOT;
+            case RAW_COPPER -> Material.COPPER_INGOT;
             default -> null;
         };
-        if (smelted != null) {
-            event.getBlock().getWorld().dropItemNaturally(
-                event.getBlock().getLocation().add(0.5, 0.5, 0.5), new ItemStack(smelted));
+    }
+
+    @EventHandler
+    public void onMine(org.bukkit.event.block.BlockDropItemEvent event) {
+        Player player = event.getPlayer();
+        double power = this.effectPower(player.getInventory().getItemInMainHand(), "smelt_drops");
+        if (power <= 0) {
+            return;
+        }
+        for (org.bukkit.entity.Item item : event.getItems()) {
+            ItemStack stack = item.getItemStack();
+            Material smelted = smeltedForm(stack.getType());
+            if (smelted != null) {
+                stack.setType(smelted);
+                item.setItemStack(stack);
+            }
         }
     }
 }

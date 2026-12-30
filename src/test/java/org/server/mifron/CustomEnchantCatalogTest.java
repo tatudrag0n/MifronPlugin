@@ -28,11 +28,11 @@ class CustomEnchantCatalogTest {
     }
 
     @Test
-    void bundledDefinitionsAreElevenProvisional() throws Exception {
+    void bundledDefinitionsAreOnlyOwnerApprovedFive() throws Exception {
         CustomEnchantCatalog catalog = loadBundled();
-        assertEquals(11, catalog.size());
+        assertEquals(5, catalog.size());
         for (CustomEnchantCatalog.Def def : catalog.all()) {
-            assertTrue(def.provisional(), "初期定義は仮定義のはず: " + def.id());
+            assertTrue(def.provisional(), "provisional 維持のはず: " + def.id());
             assertTrue(def.maxLevel() >= 1, "max-level が不正: " + def.id());
             assertFalse(def.targets().isEmpty(), "targets が空: " + def.id());
             assertFalse(def.effectType().isBlank(), "effect.type が空: " + def.id());
@@ -42,16 +42,21 @@ class CustomEnchantCatalogTest {
     @Test
     void targetsMatchItemKinds() throws Exception {
         CustomEnchantCatalog catalog = loadBundled();
-        CustomEnchantCatalog.Def mining = catalog.byId("mining_boost");
-        assertNotNull(mining);
-        assertTrue(CustomEnchantCatalog.canApply(mining, Material.IRON_PICKAXE));
-        assertFalse(CustomEnchantCatalog.canApply(mining, Material.IRON_SWORD));
-        CustomEnchantCatalog.Def fall = catalog.byId("fall_cushion");
-        assertTrue(CustomEnchantCatalog.canApply(fall, Material.NETHERITE_BOOTS));
-        assertFalse(CustomEnchantCatalog.canApply(fall, Material.NETHERITE_HELMET));
+        CustomEnchantCatalog.Def lifesteal = catalog.byId("lifesteal");
+        assertNotNull(lifesteal);
+        assertEquals("吸血", lifesteal.name());
+        assertTrue(CustomEnchantCatalog.canApply(lifesteal, Material.IRON_SWORD));
+        assertTrue(CustomEnchantCatalog.canApply(lifesteal, Material.IRON_AXE));
+        assertFalse(CustomEnchantCatalog.canApply(lifesteal, Material.IRON_PICKAXE));
         // axe は pickaxe を含まない
         assertFalse(CustomEnchantCatalog.matchesTarget("axe", Material.IRON_PICKAXE));
         assertTrue(CustomEnchantCatalog.matchesTarget("axe", Material.IRON_AXE));
+        // 削除済み仮定義は残っていない
+        for (String removed : new String[] {"mining_boost", "ore_sense", "smelt_efficiency",
+                "durability_reinforce", "lightweight", "shockwave", "deep_breath",
+                "fall_cushion", "xp_amplify"}) {
+            assertTrue(catalog.byId(removed) == null, "仮定義が残っている: " + removed);
+        }
     }
 
     @Test
@@ -71,23 +76,43 @@ class CustomEnchantCatalogTest {
     }
 
     @Test
-    void renamedDefinitionsFollowVanillaNaming() throws Exception {
+    void smeltingIsOwnerDefinedAndConvertsRawOres() throws Exception {
         CustomEnchantCatalog catalog = loadBundled();
-        assertEquals("掘削強化", catalog.byId("mining_boost").name());
-        assertEquals("鉱脈探知", catalog.byId("ore_sense").name());
-        assertEquals("溶鉱", catalog.byId("smelt_efficiency").name());
-        assertEquals("補強", catalog.byId("durability_reinforce").name());
-        assertEquals("俊足", catalog.byId("lightweight").name());
-        assertEquals("吸血", catalog.byId("lifesteal").name());
-        assertEquals("衝撃", catalog.byId("shockwave").name());
-        assertEquals("潜水", catalog.byId("deep_breath").name());
-        assertEquals("緩衝", catalog.byId("fall_cushion").name());
-        assertEquals("学習", catalog.byId("xp_amplify").name());
+        CustomEnchantCatalog.Def smelting = catalog.byId("smelting");
+        assertNotNull(smelting);
+        assertEquals("精錬", smelting.name());
+        assertEquals("smelt_drops", smelting.effectType());
+        assertEquals(1, smelting.maxLevel());
+        assertTrue(CustomEnchantCatalog.canApply(smelting, Material.IRON_PICKAXE));
+        assertFalse(CustomEnchantCatalog.canApply(smelting, Material.IRON_SWORD));
+        assertEquals(Material.IRON_INGOT, CustomEnchantFeature.smeltedForm(Material.RAW_IRON));
+        assertEquals(Material.GOLD_INGOT, CustomEnchantFeature.smeltedForm(Material.RAW_GOLD));
+        assertEquals(Material.COPPER_INGOT, CustomEnchantFeature.smeltedForm(Material.RAW_COPPER));
+        assertTrue(CustomEnchantFeature.smeltedForm(Material.DIAMOND) == null);
+        assertTrue(CustomEnchantFeature.smeltedForm(Material.IRON_ORE) == null);
+    }
+
+    @Test
+    void lavaWalkerAndLeapingAreOwnerDefinedBoots() throws Exception {
+        CustomEnchantCatalog catalog = loadBundled();
+        CustomEnchantCatalog.Def lava = catalog.byId("lava_walker");
+        assertNotNull(lava);
+        assertEquals("溶岩渡り", lava.name());
+        assertEquals("lava_walker", lava.effectType());
+        assertTrue(CustomEnchantCatalog.canApply(lava, Material.NETHERITE_BOOTS));
+        assertFalse(CustomEnchantCatalog.canApply(lava, Material.NETHERITE_HELMET));
+        CustomEnchantCatalog.Def leaping = catalog.byId("leaping");
+        assertNotNull(leaping);
+        assertEquals("跳躍", leaping.name());
+        assertEquals("jump_boost", leaping.effectType());
+        assertEquals(3, leaping.maxLevel());
+        assertTrue(CustomEnchantCatalog.canApply(leaping, Material.IRON_BOOTS));
+        assertFalse(CustomEnchantCatalog.canApply(leaping, Material.IRON_SWORD));
     }
 
     @Test
     void encodeDecodeRoundTripsAndIgnoresBrokenEntries() {
-        Map<String, Integer> levels = Map.of("mining_boost", 2, "lifesteal", 1);
+        Map<String, Integer> levels = Map.of("immortal", 1, "lifesteal", 2);
         assertEquals(levels, CustomEnchantCatalog.decode(CustomEnchantCatalog.encode(levels)));
         assertEquals(Map.of("a", 1), CustomEnchantCatalog.decode("a:1,broken,c:x,d:0"));
         assertTrue(CustomEnchantCatalog.decode(null).isEmpty());

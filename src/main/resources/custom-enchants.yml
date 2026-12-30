@@ -1,18 +1,32 @@
 # 独自エンチャント定義
 #
-# 【仮定義】2026-12-30 時点の初期10種はすべて仮定義であり、正史ではない。
-# ただし「不滅」の名前と効果は本人が2026-12-30に決めたもの（補強との
-# 入れ替えか追加かは本人確認中のため、現時点では11種目として追加）。
-# 本人の判定で名前・効果・入手経路を差し替える前提。差し替えはこのファイルの
-# 編集だけで済む（コード変更不要）。新しいエンチャントは enchants: の下に
-# 追記するだけで増やせる。効果種別（effect.type）は既存の実装済み種別から選ぶ:
+# エンチャントは全部本人が考える（2026-12-30 本人指示）。
+# 現在の定義は本人が認めた5種のみ:
+#   不滅・精錬・溶岩渡り・跳躍（名前を本人が決定）/ 吸血（本人承認済み「吸血はあり」）
+# 仮定義として置いていた他の9種は同日に削除済み。新しいエンチャントは
+# 本人の判定を経て enchants: の下に追記するだけで増やせる（コード変更不要）。
+# 効果種別（effect.type）は既存の実装済み種別から選ぶ:
 #   mining_speed / ore_highlight / smelt_drops / durability_save /
 #   move_speed / lifesteal / shockwave / water_breathing / fall_reduce / xp_boost /
-#   immortal_material（素材として使っても消費されない。付与時に最大スタック数1）
+#   immortal_material（素材として使っても消費されない。付与時に最大スタック数1）/
+#   lava_walker（溶岩の上を歩ける）/ jump_boost（ジャンプ力上昇）
 # 新しい効果種別が要る場合のみコード追加が必要。
 #
+# 書き方の例:
+# enchants:
+#   example_id:
+#     name: "表示名"
+#     description: "説明文"
+#     max-level: 3
+#     targets: [pickaxe]
+#     effect:
+#       type: mining_speed
+#       per-level: 1
+#     obtain: "quest"
+#     provisional: true
+#
 # 項目:
-#   name: 表示名（仮）
+#   name: 表示名
 #   description: 説明文
 #   max-level: 最大レベル
 #   targets: 付けられるアイテム種別（pickaxe/sword/axe/mace/helmet/boots/
@@ -23,56 +37,47 @@
 #   provisional: true の間は仮定義（本判定待ち）
 
 enchants:
-  mining_boost:
-    name: "掘削強化"
-    description: "採掘速度が上がる"
-    max-level: 3
-    targets: [pickaxe]
-    effect:
-      type: mining_speed
-      per-level: 1
-    obtain: "book-craft: custom:tin_ingot"
-    provisional: true
-  ore_sense:
-    name: "鉱脈探知"
-    description: "近くの鉱石が光って見える"
-    max-level: 2
-    targets: [pickaxe]
-    effect:
-      type: ore_highlight
-      per-level: 8
-    obtain: "quest"
-    provisional: true
-  smelt_efficiency:
-    name: "溶鉱"
-    description: "採掘時に精錬済み素材が追加で出ることがある"
-    max-level: 3
+  # 精錬: 名前と効果は本人が決めたもの（2026-12-30「掘った鉱石を自動で精錬」）。
+  # provisional は本人の最終判定まで維持する。
+  smelting:
+    name: "精錬"
+    description: "掘った鉱石が自動で精錬される"
+    max-level: 1
     targets: [pickaxe]
     effect:
       type: smelt_drops
-      per-level: 0.15
-    obtain: "book-craft: custom:zinc_ingot"
-    provisional: true
-  durability_reinforce:
-    name: "補強"
-    description: "耐久の消費が軽減される"
-    max-level: 3
-    targets: [armor, tool]
-    effect:
-      type: durability_save
-      per-level: 0.2
-    obtain: "book-craft: custom:lead_ingot"
-    provisional: true
-  lightweight:
-    name: "俊足"
-    description: "装備中の移動速度が少し上がる"
-    max-level: 2
-    targets: [armor]
-    effect:
-      type: move_speed
       per-level: 1
-    obtain: "book-craft: custom:aluminium_ingot"
+    obtain: "quest"
     provisional: true
+
+  # 溶岩渡り: 名前は本人が決めたもの（2026-12-30）。バニラ「氷渡り」の溶岩版。
+  # provisional は本人の最終判定まで維持する。
+  lava_walker:
+    name: "溶岩渡り"
+    description: "溶岩の上を歩ける"
+    max-level: 2
+    targets: [boots]
+    effect:
+      type: lava_walker
+      per-level: 1
+    obtain: "quest"
+    provisional: true
+
+  # 跳躍: 名前は本人が決めたもの（2026-12-30）。上昇量は仮置き（per-level）。
+  # provisional は本人の最終判定まで維持する。
+  leaping:
+    name: "跳躍"
+    description: "ジャンプ力が上がる"
+    max-level: 3
+    targets: [boots]
+    effect:
+      type: jump_boost
+      per-level: 1
+    obtain: "quest"
+    provisional: true
+
+  # 吸血: 本人承認済み（2026-12-30「吸血はあり」）。
+  # provisional は本人の最終判定まで維持する。
   lifesteal:
     name: "吸血"
     description: "与えたダメージの一部を回復する"
@@ -81,46 +86,6 @@ enchants:
     effect:
       type: lifesteal
       per-level: 0.05
-    obtain: "quest"
-    provisional: true
-  shockwave:
-    name: "衝撃"
-    description: "命中時に周囲を吹き飛ばす"
-    max-level: 2
-    targets: [mace, axe]
-    effect:
-      type: shockwave
-      per-level: 0.6
-    obtain: "book-craft: custom:platinum_ingot"
-    provisional: true
-  deep_breath:
-    name: "潜水"
-    description: "水中で長く呼吸できる"
-    max-level: 2
-    targets: [helmet]
-    effect:
-      type: water_breathing
-      per-level: 1
-    obtain: "book-craft: custom:rocksalt"
-    provisional: true
-  fall_cushion:
-    name: "緩衝"
-    description: "落下ダメージが軽減される"
-    max-level: 3
-    targets: [boots]
-    effect:
-      type: fall_reduce
-      per-level: 0.25
-    obtain: "book-craft: custom:tin_ingot + feather"
-    provisional: true
-  xp_amplify:
-    name: "学習"
-    description: "得られる経験値が増える"
-    max-level: 3
-    targets: [weapon, tool]
-    effect:
-      type: xp_boost
-      per-level: 0.2
     obtain: "quest"
     provisional: true
 
