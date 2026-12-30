@@ -70,6 +70,20 @@ final class CustomEnchantCatalog {
         return this.defs.size();
     }
 
+    /** 付与済みレベル群に指定効果種別が含まれるか。 */
+    boolean hasEffectType(Map<String, Integer> levels, String effectType) {
+        if (levels == null || effectType == null) {
+            return false;
+        }
+        for (String id : levels.keySet()) {
+            Def def = this.defs.get(id);
+            if (def != null && effectType.equals(def.effectType())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 対象アイテムに付けられるか。targets は種別名か Material 名。 */
     static boolean canApply(Def def, Material material) {
         if (def == null || material == null || material.isAir()) {

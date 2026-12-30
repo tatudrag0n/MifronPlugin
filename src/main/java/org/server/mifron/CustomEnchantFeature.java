@@ -20,7 +20,9 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -83,7 +85,7 @@ final class CustomEnchantFeature implements Listener {
     }
 
     void start() {
-        // 装備・所持に依存する継続効果（採掘速度・移動速度・水中呼吸・鉱脈感知）。
+        // 装備・所持に依存する継続効果（採掘速度・移動速度・水中呼吸・鉱脈探知）。
         Bukkit.getScheduler().runTaskTimer(this.plugin, this::tickPassiveEffects, 20L, 20L);
     }
 
@@ -155,7 +157,7 @@ final class CustomEnchantFeature implements Listener {
                         + "/mf enchant propose <名前> <効果種別> <対象> <最大Lv> <説明>");
                     sender.sendMessage(ChatColor.GRAY
                         + "効果種別: mining_speed/ore_highlight/smelt_drops/durability_save/"
-                        + "move_speed/lifesteal/shockwave/water_breathing/fall_reduce/xp_boost");
+                        + "move_speed/lifesteal/shockwave/water_breathing/fall_reduce/xp_boost/immortal_material");
                     sender.sendMessage(ChatColor.GRAY
                         + "対象: pickaxe/sword/axe/mace/helmet/boots/armor/tool/weapon/all");
                     return true;
@@ -235,6 +237,13 @@ final class CustomEnchantFeature implements Listener {
             player.sendMessage(ChatColor.RED + def.name() + " はこのアイテムには付けられません。");
             return;
         }
+        if ("immortal_material".equals(def.effectType()) && target.getAmount() > 1) {
+            // 不滅はスタック不可（最大1）。スタック状態では付与せず、
+            // 1個に分けてから付けてもらう（残りを消さないための安全側）。
+            player.sendMessage(ChatColor.YELLOW
+                + def.name() + " はスタックできないため、1個に分けてから付与してください。");
+            return;
+        }
         Map<String, Integer> current = this.enchantsOf(target);
         int existing = current.getOrDefault(def.id(), 0);
         int next = Math.min(def.maxLevel(), Math.max(existing, entry.getValue()));
@@ -293,6 +302,10 @@ final class CustomEnchantFeature implements Listener {
             lore.add(ChatColor.LIGHT_PURPLE + "✦" + label + " " + entry.getValue());
         }
         meta.setLore(lore);
+        if (this.catalog.hasEffectType(levels, "immortal_material")) {
+            // 不滅の代償: スタックできない（最大スタック数1）。
+            meta.setMaxStackSize(1);
+        }
         item.setItemMeta(meta);
     }
 
@@ -369,6 +382,42 @@ final class CustomEnchantFeature implements Listener {
             player.spawnParticle(Particle.END_ROD,
                 nearest.getLocation().add(0.5, 0.5, 0.5), 4, 0.3, 0.3, 0.3, 0.0);
         }
+    }
+
+    /**
+     * 不滅（immortal_material）付き材料はクラフトで消費されない。
+     * 特殊クラフトも通常の作業台経由（PrepareItemCraftEvent で結果差し替え）
+     * のため、この CraftItemEvent 1か所で通常クラフトと特殊クラフトの
+     * 両方をカバーする。消費そのものはバニラが行うので、成立した
+     * クラフトの直後に不滅材料を1個ずつ返却する。不滅は最大スタック数1
+     * なので、シフトクリックでも1回分しか作れず返却は1個で釣り合う。
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCraft(CraftItemEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        List<ItemStack> returns = new ArrayList<>();
+        for (ItemStack ingredient : event.getInventory().getMatrix()) {
+            if (ingredient == null || ingredient.getType().isAir()) {
+                continue;
+            }
+            if (this.catalog.hasEffectType(this.enchantsOf(ingredient), "immortal_material")) {
+                ItemStack back = ingredient.clone();
+                back.setAmount(1);
+                returns.add(back);
+            }
+        }
+        if (returns.isEmpty()) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(this.plugin, () -> {
+            for (ItemStack back : returns) {
+                player.getInventory().addItem(back).values()
+                    .forEach(left -> player.getWorld()
+                        .dropItemNaturally(player.getLocation(), left));
+            }
+        });
     }
 
     @EventHandler

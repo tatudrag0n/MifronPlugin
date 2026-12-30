@@ -28,9 +28,9 @@ class CustomEnchantCatalogTest {
     }
 
     @Test
-    void bundledDefinitionsAreTenProvisional() throws Exception {
+    void bundledDefinitionsAreElevenProvisional() throws Exception {
         CustomEnchantCatalog catalog = loadBundled();
-        assertEquals(10, catalog.size());
+        assertEquals(11, catalog.size());
         for (CustomEnchantCatalog.Def def : catalog.all()) {
             assertTrue(def.provisional(), "初期定義は仮定義のはず: " + def.id());
             assertTrue(def.maxLevel() >= 1, "max-level が不正: " + def.id());
@@ -52,6 +52,37 @@ class CustomEnchantCatalogTest {
         // axe は pickaxe を含まない
         assertFalse(CustomEnchantCatalog.matchesTarget("axe", Material.IRON_PICKAXE));
         assertTrue(CustomEnchantCatalog.matchesTarget("axe", Material.IRON_AXE));
+    }
+
+    @Test
+    void immortalIsOwnerDefinedAndAppliesToAll() throws Exception {
+        CustomEnchantCatalog catalog = loadBundled();
+        CustomEnchantCatalog.Def immortal = catalog.byId("immortal");
+        assertNotNull(immortal);
+        assertEquals("不滅", immortal.name());
+        assertEquals("immortal_material", immortal.effectType());
+        assertEquals(1, immortal.maxLevel());
+        assertTrue(CustomEnchantCatalog.canApply(immortal, Material.IRON_INGOT));
+        assertTrue(CustomEnchantCatalog.canApply(immortal, Material.DIAMOND_PICKAXE));
+        assertTrue(catalog.hasEffectType(Map.of("immortal", 1), "immortal_material"));
+        assertFalse(catalog.hasEffectType(Map.of("lifesteal", 1), "immortal_material"));
+        assertFalse(catalog.hasEffectType(Map.of(), "immortal_material"));
+        assertFalse(catalog.hasEffectType(null, "immortal_material"));
+    }
+
+    @Test
+    void renamedDefinitionsFollowVanillaNaming() throws Exception {
+        CustomEnchantCatalog catalog = loadBundled();
+        assertEquals("掘削強化", catalog.byId("mining_boost").name());
+        assertEquals("鉱脈探知", catalog.byId("ore_sense").name());
+        assertEquals("溶鉱", catalog.byId("smelt_efficiency").name());
+        assertEquals("補強", catalog.byId("durability_reinforce").name());
+        assertEquals("俊足", catalog.byId("lightweight").name());
+        assertEquals("吸血", catalog.byId("lifesteal").name());
+        assertEquals("衝撃", catalog.byId("shockwave").name());
+        assertEquals("潜水", catalog.byId("deep_breath").name());
+        assertEquals("緩衝", catalog.byId("fall_cushion").name());
+        assertEquals("学習", catalog.byId("xp_amplify").name());
     }
 
     @Test

@@ -81,7 +81,7 @@ crafts:
 
   # ---- 以下6件は仮定義（本判定待ち）。用途なし鉱石4種を材料に接続する。 ----
   bronze_workbench_kit:
-    name: "§6青銅の作業台強化具（仮）"
+    name: "§6青銅の作業台（仮）"
     material: SMITHING_TABLE
     amount: 1
     lore:
@@ -92,7 +92,7 @@ crafts:
       shapeless: true
       ingredients: [custom:tin_ingot, copper_ingot, crafting_table]
   zinc_plating_kit:
-    name: "§f亜鉛メッキ防具キット（仮）"
+    name: "§f亜鉛メッキ（仮）"
     material: IRON_NUGGET
     amount: 1
     lore:
@@ -103,7 +103,7 @@ crafts:
       shapeless: true
       ingredients: [custom:zinc_ingot, iron_ingot]
   lead_weight_boots:
-    name: "§8鉛の重りブーツ（仮）"
+    name: "§8鉛のブーツ（仮）"
     material: LEATHER_BOOTS
     amount: 1
     lore:
@@ -116,7 +116,7 @@ crafts:
         L: custom:lead_ingot
         B: leather_boots
   platinum_catalyst:
-    name: "§f白金の触媒（仮）"
+    name: "§f白金触媒（仮）"
     material: NETHER_STAR
     amount: 1
     lore:

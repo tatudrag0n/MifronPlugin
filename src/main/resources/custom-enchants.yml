@@ -1,11 +1,14 @@
 # 独自エンチャント定義
 #
 # 【仮定義】2026-12-30 時点の初期10種はすべて仮定義であり、正史ではない。
+# ただし「不滅」の名前と効果は本人が2026-12-30に決めたもの（補強との
+# 入れ替えか追加かは本人確認中のため、現時点では11種目として追加）。
 # 本人の判定で名前・効果・入手経路を差し替える前提。差し替えはこのファイルの
 # 編集だけで済む（コード変更不要）。新しいエンチャントは enchants: の下に
 # 追記するだけで増やせる。効果種別（effect.type）は既存の実装済み種別から選ぶ:
 #   mining_speed / ore_highlight / smelt_drops / durability_save /
-#   move_speed / lifesteal / shockwave / water_breathing / fall_reduce / xp_boost
+#   move_speed / lifesteal / shockwave / water_breathing / fall_reduce / xp_boost /
+#   immortal_material（素材として使っても消費されない。付与時に最大スタック数1）
 # 新しい効果種別が要る場合のみコード追加が必要。
 #
 # 項目:
@@ -21,7 +24,7 @@
 
 enchants:
   mining_boost:
-    name: "採掘加速"
+    name: "掘削強化"
     description: "採掘速度が上がる"
     max-level: 3
     targets: [pickaxe]
@@ -31,7 +34,7 @@ enchants:
     obtain: "book-craft: custom:tin_ingot"
     provisional: true
   ore_sense:
-    name: "鉱脈感知"
+    name: "鉱脈探知"
     description: "近くの鉱石が光って見える"
     max-level: 2
     targets: [pickaxe]
@@ -41,7 +44,7 @@ enchants:
     obtain: "quest"
     provisional: true
   smelt_efficiency:
-    name: "精錬効率"
+    name: "溶鉱"
     description: "採掘時に精錬済み素材が追加で出ることがある"
     max-level: 3
     targets: [pickaxe]
@@ -51,7 +54,7 @@ enchants:
     obtain: "book-craft: custom:zinc_ingot"
     provisional: true
   durability_reinforce:
-    name: "耐久補強"
+    name: "補強"
     description: "耐久の消費が軽減される"
     max-level: 3
     targets: [armor, tool]
@@ -61,7 +64,7 @@ enchants:
     obtain: "book-craft: custom:lead_ingot"
     provisional: true
   lightweight:
-    name: "軽量化"
+    name: "俊足"
     description: "装備中の移動速度が少し上がる"
     max-level: 2
     targets: [armor]
@@ -81,7 +84,7 @@ enchants:
     obtain: "quest"
     provisional: true
   shockwave:
-    name: "衝撃波"
+    name: "衝撃"
     description: "命中時に周囲を吹き飛ばす"
     max-level: 2
     targets: [mace, axe]
@@ -91,7 +94,7 @@ enchants:
     obtain: "book-craft: custom:platinum_ingot"
     provisional: true
   deep_breath:
-    name: "水中呼吸延長"
+    name: "潜水"
     description: "水中で長く呼吸できる"
     max-level: 2
     targets: [helmet]
@@ -101,7 +104,7 @@ enchants:
     obtain: "book-craft: custom:rocksalt"
     provisional: true
   fall_cushion:
-    name: "落下緩和"
+    name: "緩衝"
     description: "落下ダメージが軽減される"
     max-level: 3
     targets: [boots]
@@ -111,12 +114,25 @@ enchants:
     obtain: "book-craft: custom:tin_ingot + feather"
     provisional: true
   xp_amplify:
-    name: "経験増幅"
+    name: "学習"
     description: "得られる経験値が増える"
     max-level: 3
     targets: [weapon, tool]
     effect:
       type: xp_boost
       per-level: 0.2
+    obtain: "quest"
+    provisional: true
+
+  # 不滅: 名前と効果は本人が決めたもの（2026-12-30）。
+  # 素材として使っても消費されない代償として、スタックできない（最大1）。
+  immortal:
+    name: "不滅"
+    description: "素材として使っても消費されない。スタックできない"
+    max-level: 1
+    targets: [all]
+    effect:
+      type: immortal_material
+      per-level: 1
     obtain: "quest"
     provisional: true
